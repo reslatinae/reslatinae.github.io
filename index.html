@@ -5188,6 +5188,9 @@ const exerciseId = generateStableId(titleInput + baseText);
 function generateStudentHTML(words, groups, title, allLabels, imgUrl, notes, lang, allAbbrevs, allPresets, exerciseId, STUDENT_PAGE_CSS, STUDENT_PAGE_JS) {
     const filteredLabels = allLabels.filter(l => l !== CONFIG.MAIN_CLAUSE_EN && l !== CONFIG.MAIN_CLAUSE_DE);
     const labelMap = LatinLabels.buildLabelMap();
+    // Every value written into the page's script block below goes through this (tests/student-page.test.js checks it):
+    // a label, colour or title could otherwise end the block and be read as markup.
+    const forScript = LatinCore.jsonForScript;
     
     const studentTexts = {
         en: {
@@ -5309,11 +5312,11 @@ function generateStudentHTML(words, groups, title, allLabels, imgUrl, notes, lan
         <div id="toast-container"></div>
         <div id="color-popover" class="color-popover" role="dialog"></div>
         <script>
-            const SHORTCUTS = ${JSON.stringify(LatinLabels.SHORTCUTS)};
-            const SAFE_COLORS = ${JSON.stringify(CONFIG.SAFE_COLORS)}; const NEUTRAL_COLOR = ${JSON.stringify(CONFIG.NEUTRAL_COLOR)}; const CVD_SAFE = ${JSON.stringify(CONFIG.CVD_SAFE)}; const LINK_AFTER_SOLVE = ${AppState.linkAfterSolve ? 'true' : 'false'};
-            const colors = ${JSON.stringify(AppState.colors)}; const abbreviations = ${JSON.stringify(allAbbrevs)}; const labelMap = ${JSON.stringify(labelMap)};
-            const studentTexts = ${JSON.stringify(studentTexts)}; let currentLang = '${lang}'; const HELP_BASE = ${JSON.stringify(PREVIEW_BUILD || VIEW_BUILD || /^https?:$/.test(location.protocol) ? new URL('.', location.href).href : '')}; const titleInput = ${JSON.stringify(title).replace(/</g, '\\u003c')};
-            const saveKey = 'latin_progress_' + (document.title || 'exercise').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_' + '${exerciseId}'${PREVIEW_BUILD ? " + '_preview'" : ''};
+            const SHORTCUTS = ${forScript(LatinLabels.SHORTCUTS)};
+            const SAFE_COLORS = ${forScript(CONFIG.SAFE_COLORS)}; const NEUTRAL_COLOR = ${forScript(CONFIG.NEUTRAL_COLOR)}; const CVD_SAFE = ${forScript(CONFIG.CVD_SAFE)}; const LINK_AFTER_SOLVE = ${forScript(!!AppState.linkAfterSolve)};
+            const colors = ${forScript(AppState.colors)}; const abbreviations = ${forScript(allAbbrevs)}; const labelMap = ${forScript(labelMap)};
+            const studentTexts = ${forScript(studentTexts)}; let currentLang = ${forScript(lang)}; const HELP_BASE = ${forScript(PREVIEW_BUILD || VIEW_BUILD || /^https?:$/.test(location.protocol) ? new URL('.', location.href).href : '')}; const titleInput = ${forScript(title)};
+            const saveKey = 'latin_progress_' + (document.title || 'exercise').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_' + ${forScript(exerciseId)}${PREVIEW_BUILD ? " + '_preview'" : ''};
         <\/script>
         <script>
             ${STUDENT_PAGE_JS}

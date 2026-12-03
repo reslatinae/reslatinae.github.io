@@ -114,5 +114,14 @@
         return { ok: false, missing, extra };
     }
 
-    return { PUNCT, PREPOSITIONS, hasLetters, foldLatin, joinHyphenation, sanitizeText, countWords, tokenize, isPreposition, weldPrepositions, processTokens, splitTokenParts, normalizeForCompare, compareCoverage };
+    // A value as JavaScript source for a <script> block of an exported page: JSON, with every "<" written as a
+    // Unicode escape. A label, a colour or a title that contains "</script>" or "<!--" could otherwise end the block
+    // and be read as markup. (The two line separators U+2028 and U+2029 are escaped too: older browsers do not accept
+    // them inside a string.) The page gets back exactly the same value.
+    function jsonForScript(value) {
+        const json = JSON.stringify(value);
+        return json === undefined ? 'undefined' : json.replace(/[<\u2028\u2029]/g, c => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4));
+    }
+
+    return { PUNCT, PREPOSITIONS, hasLetters, foldLatin, joinHyphenation, sanitizeText, countWords, tokenize, isPreposition, weldPrepositions, processTokens, splitTokenParts, normalizeForCompare, compareCoverage, jsonForScript };
 });
