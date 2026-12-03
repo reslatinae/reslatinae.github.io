@@ -1194,7 +1194,7 @@
                 };
                 let out = '';
                 deps.forEach(dw => {
-                    const tw = box.querySelector(`.s-text[data-lid="${dw.dataset.lto}"]`); if (!tw) return;
+                    const tw = box.querySelector(`.s-text[data-lid="${CSS.escape(dw.dataset.lto)}"]`); if (!tw) return;
                     const A = P(dw), B = P(tw); if (!linkVisible([A.blk, B.blk])) return;
                     let d, ax, ay, bx, by;
                     if (Math.abs(A.row - B.row) < 12) { // same line: a flat arc above the words (it must stay below the labels of the line above);
@@ -1209,7 +1209,7 @@
                         d = `M ${ux} ${U.b + 1} C ${ux} ${U.b + 30}, ${lx} ${L.t - 30}, ${lx} ${L.t - 1}`;
                         ax = up ? ux : lx; ay = up ? U.b + 1 : L.t - 1; bx = up ? lx : ux; by = up ? L.t - 1 : U.b + 1;
                     }
-                    const head = dw.dataset.lhead;
+                    const head = planEsc(dw.dataset.lhead);
                     out += `<path class="lk-path" data-lhead="${head}" d="${d}"/><circle class="lk-dot" data-lhead="${head}" cx="${ax}" cy="${ay}" r="2.6"/><circle class="lk-dot lk-dot-head" data-lhead="${head}" cx="${bx}" cy="${by}" r="3.4"/>`;
                 });
                 svg.innerHTML = out;
@@ -1225,7 +1225,7 @@
             let w = e.target.closest && e.target.closest('#exercise .s-text[data-lhead]');
             if (!w) { const blk = e.target.closest && e.target.closest('#exercise .hover-word'); if (blk) w = blk.querySelector('.s-text[data-lhead]'); }
             if (!w) return;
-            const h = w.dataset.lhead; const words = Array.from(document.querySelectorAll(`#exercise .s-text[data-lhead="${h}"]`));
+            const h = CSS.escape(w.dataset.lhead); const words = Array.from(document.querySelectorAll(`#exercise .s-text[data-lhead="${h}"]`));
             if (!linkVisible(words.map(x => x.closest('.hover-word')))) return;
             words.forEach(x => x.classList.add('lk-hl')); document.querySelectorAll(`#exercise svg.lk-svg [data-lhead="${h}"]`).forEach(x => x.classList.add('lk-hl'));
         });
@@ -1825,7 +1825,7 @@
                 const n = realWords(b).length;
                 if (n >= 2 && Math.abs(i - me) < dist) { dist = Math.abs(i - me); best = b; }
             });
-            const lw = el.querySelector('.s-text[data-lto]'); const lt = lw && sent.querySelector(`.s-text[data-lid="${lw.dataset.lto}"]`);
+            const lw = el.querySelector('.s-text[data-lto]'); const lt = lw && sent.querySelector(`.s-text[data-lid="${CSS.escape(lw.dataset.lto)}"]`);
             if (lt && lt.closest('.hover-word') !== el) best = lt.closest('.hover-word'); // the teacher's connection
             return { word: planEsc(words[0]), partner: best ? gWords(best, 4) : '' };
         }
@@ -4138,7 +4138,7 @@ function initEventListeners() {
     taggingArea.addEventListener('mouseover', (e) => {
         const lw = e.target.closest && e.target.closest('.tag-word[data-lhead]');
         document.querySelectorAll('#tagging-area .lk-hl').forEach(x => x.classList.remove('lk-hl'));
-        if (lw) document.querySelectorAll(`#tagging-area .tag-word[data-lhead="${lw.dataset.lhead}"]`).forEach(x => x.classList.add('lk-hl'));
+        if (lw) document.querySelectorAll(`#tagging-area .tag-word[data-lhead="${CSS.escape(lw.dataset.lhead)}"]`).forEach(x => x.classList.add('lk-hl'));
         const badge = e.target.closest('.bracket-badge');
         AppState.ui.hoveredGroupIndex = badge ? parseInt(badge.dataset.groupIndex) : null;
         const word = e.target.closest('.tag-word, .punct-span');
