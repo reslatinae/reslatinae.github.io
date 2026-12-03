@@ -1482,6 +1482,8 @@
         }
         // ---- Translation plan: the analysed sentence, reordered unit by unit for the target language ----
         // Units: the main clause, every subordinate/relative clause and every construction bracket (AcI, abl. abs., participle).
+        // Text -> HTML (element content or a double-quoted attribute). Whatever comes from the exercise - words, labels, the
+        // teacher's hints and explanations, colours, link ids - goes through this before it is written with innerHTML.
         function planEsc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
         const PLAN_CONSTRUCT = { 'Nebensatz': 'sub', 'Relativsatz': 'rel', 'AcI/NcI': 'aci', 'Ablativus absolutus': 'abl', 'Partizip': 'ptc', 'Partizipialkonstruktion': 'ptc' };
         // A bracket labelled with its job in the sentence (e.g. Subjekt) that holds a participle of its own becomes a unit of its own in the plan.
@@ -1493,12 +1495,12 @@
                 const unit = { kind, opener, items: [], idx: units.length + 1, container: container.classList.contains('s-group') ? container : null }; units.push(unit);
                 const nodes = Array.from(container.querySelectorAll('.hover-word, .s-group')).filter(n => n !== container && (n.parentElement.closest('.s-group') === (container.classList.contains('s-group') ? container : null) || (!container.classList.contains('s-group') && !n.parentElement.closest('.s-group'))));
                 nodes.forEach(n => {
-                    if (n.classList.contains('hover-word')) { unit.items.push({ el: n, label: n.dataset.ans, text: gWords(n, 5) }); return; }
+                    if (n.classList.contains('hover-word')) { unit.items.push({ el: n, label: n.dataset.ans, text: gWordsText(n, 5) }); return; }
                     const k = PLAN_CONSTRUCT[gCanon(n.dataset.ans)] || (planHasPtc(n) ? 'ptc' : null);
                     if (k) {
-                        const child = build(n, k, gWords(n, 1).replace(' …', ''));
-                        if (k !== 'sub' && k !== 'rel') unit.items.push({ ref: child, label: n.dataset.ans, text: gWords(n, 3) }); // constructions keep their place in the clause
-                    } else unit.items.push({ el: n, label: n.dataset.ans, text: gWords(n, 5) }); // any other bracket: one part
+                        const child = build(n, k, gWordsText(n, 1).replace(' …', ''));
+                        if (k !== 'sub' && k !== 'rel') unit.items.push({ ref: child, label: n.dataset.ans, text: gWordsText(n, 3) }); // constructions keep their place in the clause
+                    } else unit.items.push({ el: n, label: n.dataset.ans, text: gWordsText(n, 5) }); // any other bracket: one part
                 });
                 return unit;
             }
@@ -1564,7 +1566,8 @@
             const t = gT();
             if (g.noSubj) return `<span class="tp-item tp-nosubj">${g.same && t.sameSubj ? t.sameSubj : t.noSubj}</span>`;
             const conj = (arr) => (arr || []).map(c => `<span class="tp-conj">${planEsc(c.text)}</span> `).join('');
-            const a = gCanon(g.label); const col = colors[g.label] || colors[gDisp(g.label)] || '#d6cfc2';
+            // the colour comes from the exercise: it must stay a colour (no markup, and nothing after it in the style)
+            const a = gCanon(g.label); const col = planEsc(String(colors[g.label] || colors[gDisp(g.label)] || '#d6cfc2').replace(/;/g, ''));
             let extra = '';
             if (g.ref) extra = ` <span class="tp-ref">${t.toUnit(g.ref.idx)}</span>`;
             else if (a === 'AcI/NcI') extra = ` <span class="tp-ref">→ ${t.asDass}</span>`;
@@ -1625,7 +1628,7 @@
             const sn = sents.indexOf(sentenceOf(e.el)) + 1;
             guidePanel.style.display = ''; guidePanel.classList.remove('collapsed');
             guidePanel.innerHTML = `<div class="guide-head"><span class="guide-count">${t.reviewHead(i + 1, L.length)}</span></div>
-                <div class="guide-review-which">${t.reviewWhich(sn, gWords(e.el, 3), e.gen ? (currentLang === 'de' ? 'Genitivattribut' : 'genitive attribute') : gDisp(e.label || ''))}</div>
+                <div class="guide-review-which">${t.reviewWhich(sn, gWords(e.el, 3), e.gen ? (currentLang === 'de' ? 'Genitivattribut' : 'genitive attribute') : planEsc(gDisp(e.label || '')))}</div>
                 <div class="guide-fb ok">${e.html}</div>
                 <div class="guide-actions guide-nav"><button type="button" class="guide-btn secondary" data-rv="prev"${i === 0 ? ' disabled' : ''}>${t.reviewPrev}</button><button type="button" class="guide-btn secondary" data-rv="next"${i === L.length - 1 ? ' disabled' : ''}>${t.reviewNext}</button><button type="button" class="guide-btn" data-rv="back">${t.reviewBack}</button></div>`;
             guidePanel.querySelectorAll('[data-rv]').forEach(b => b.onclick = (ev) => {
@@ -1658,7 +1661,7 @@
             // the teacher's own explanation is always shown; the general one is folded away while the help is short
             const generic = (gFn(answer) || [])[1] || '';
             let ex = (el.dataset.explain ? teacherMd(el.dataset.explain) : '') || (guided.brief && generic && !note ? `<details class="guide-more"><summary>${t.more}</summary>${generic}</details>` : generic);
-            const head = byHelp ? `${t.solutionShown}: <strong>${answer}</strong>.` : '✓ ' + t.correct;
+            const head = byHelp ? `${t.solutionShown}: <strong>${planEsc(answer)}</strong>.` : '✓ ' + t.correct;
             guided.hold = true; guided.el = el;
             const noSubj = /^(Prädikat|Verb)$/.test(answer) && !hasOwnSubject(el) ? `<div class="guide-nosubj">${t.noSubject}</div>` : '';
             const ful = guidedFulfilled(el, answer);
@@ -1683,11 +1686,13 @@
         function gDisp(l) { return (labelMap[currentLang] || {})[l] || l; }
         function gIsClause(g) { return !!g && ['Nebensatz', 'Relativsatz'].includes(gCanon(g.dataset.ans)); }
         function gClauseOf(node) { let g = node ? node.closest('.s-group') : null; while (g && !gIsClause(g)) g = g.parentElement.closest('.s-group'); return g; }
-        function gWords(el, max) {
+        function gWordsText(el, max) {
             const box = el.classList.contains('g-label') ? el.parentElement : el;
             const w = Array.from(box.querySelectorAll('.s-text')).map(x => x.textContent.trim()).filter(x => x && !/^[.,;:!?·–—]+$/.test(x));
             return w.length > max ? w.slice(0, max).join(' ') + ' …' : w.join(' ');
         }
+        // The words of a block for the hint texts, which are HTML: escaped. (The translation plan takes the plain text and escapes it itself.)
+        function gWords(el, max) { return planEsc(gWordsText(el, max)); }
         let gRefCounter = 0;
         function gRefTarget(el) { return el.classList.contains('g-label') ? el.parentElement : el; } // a bracket: the whole bracket
         function gRef(el) { const tg = gRefTarget(el); if (!tg.dataset.gref) tg.dataset.gref = 'r' + (++gRefCounter); return tg.dataset.gref; }
@@ -1703,7 +1708,7 @@
         function gReason(r) {
             const t = gT(); const isG = r.classList.contains('g-label'); const ans = isG ? r.parentElement.dataset.ans : r.dataset.ans;
             const w = isG && gIsClause(r.parentElement) ? gWords(r, 1).replace(' …', '') + ' …' : gWords(r, 3); // a clause: just its first word
-            return `<span class="guide-ref" data-refs="${gRef(r)}">${t.q(w)} (${gDisp(ans)})</span>`;
+            return `<span class="guide-ref" data-refs="${gRef(r)}">${t.q(w)} (${planEsc(gDisp(ans))})</span>`;
         }
         function guidedScopes(sent) {
             const scopes = new Map(); const reg = (sc) => { if (!scopes.has(sc)) scopes.set(sc, { reasons: [], pred: false, opener: null }); return scopes.get(sc); };
@@ -1770,7 +1775,7 @@
             const box = isG ? el.parentElement : el;
             const words = Array.from(box.querySelectorAll('.s-text')).map(x => x.textContent.trim()).filter(x => x && !/^[.,;:!?·–—]+$/.test(x));
             if (!words.length) return t.ptOther('…');
-            const first = words[0], last = words[words.length - 1], all = gWords(el, 4);
+            const first = planEsc(words[0]), last = planEsc(words[words.length - 1]), all = gWords(el, 4);
             if (isG && gIsClause(box)) return t.ptClause(first);
             if (['Subjekt', 'Akkusativobjekt', 'Dativobjekt', 'Genitivobjekt', 'Ablativ', 'Prädikativum', 'Vokativ'].includes(a)) return t.ptCase(last);
             if (a === 'Prädikat') return t.ptVerb(last);
@@ -1803,7 +1808,7 @@
             const pick = (LOOKALIKES[gCanon(answer)] || []).map(gDisp).find(fresh) || offered.find(fresh);
             if (!pick) return t.lastResort;
             const pair = [answer, pick].sort((x, y) => x.localeCompare(y, currentLang));
-            return t.narrow(pair[0], pair[1]);
+            return t.narrow(planEsc(pair[0]), planEsc(pair[1]));
         }
         // A prepositional phrase of a single word (no preposition of its own): usually an adjective/pronoun separated from its phrase.
         function onePbInfo(el, answer) {
@@ -1822,7 +1827,7 @@
             });
             const lw = el.querySelector('.s-text[data-lto]'); const lt = lw && sent.querySelector(`.s-text[data-lid="${lw.dataset.lto}"]`);
             if (lt && lt.closest('.hover-word') !== el) best = lt.closest('.hover-word'); // the teacher's connection
-            return { word: words[0], partner: best ? gWords(best, 4) : '' };
+            return { word: planEsc(words[0]), partner: best ? gWords(best, 4) : '' };
         }
         function guidedWrong(el, answer, chosen) {
             const t = gT(); const n = parseInt(el.dataset.mistakes || 0);
@@ -2121,11 +2126,11 @@
                     }
                 }
                 
-                let shortcut = labelShortcuts[f]; let innerHTML = f;
+                let shortcut = labelShortcuts[f]; let innerHTML = planEsc(f);
                 if (shortcut) {
                     let idx = f.toLowerCase().indexOf(shortcut);
-                    if (idx !== -1) { innerHTML = f.substring(0, idx) + '<u>' + f[idx] + '</u>' + f.substring(idx + 1); } 
-                    else { innerHTML = '[<u>' + shortcut.toUpperCase() + '</u>] ' + f; }
+                    if (idx !== -1) { innerHTML = planEsc(f.substring(0, idx)) + '<u>' + planEsc(f[idx]) + '</u>' + planEsc(f.substring(idx + 1)); }
+                    else { innerHTML = '[<u>' + shortcut.toUpperCase() + '</u>] ' + planEsc(f); }
                 }
                 btn.innerHTML = innerHTML;
             });
@@ -2462,7 +2467,7 @@
         });
 
         // A teacher's own hint or explanation: *word* is shown in italics (for Latin), as in the hints behind 💡.
-        function teacherMd(x) { return String(x).replace(/\*([^*\n]+)\*/g, '<i class="la">$1</i>'); }
+        function teacherMd(x) { return planEsc(x).replace(/\*([^*\n]+)\*/g, '<i class="la">$1</i>'); }
         function showToast(msg, isError, duration = 3000) {
     const x = document.getElementById("toast-container"); x.textContent = msg; x.className = isError ? "show error" : "show success";
     clearTimeout(toastHideTimeout);
