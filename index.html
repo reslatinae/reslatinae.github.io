@@ -344,6 +344,7 @@
 
             <div class="project-mini-row">
                 <button class="subtle-btn" id="btn-reset-colors" data-ref="btnResetColors" style="margin-right:auto;">🎨 Default colours</button>
+                <button class="subtle-btn" id="btn-host-save" data-ref="btnHostSave" style="display:none;"></button>
                 <button class="subtle-btn" id="btn-save-work" data-ref="btnSaveWork">💾 Save Work</button>
                 <label class="subtle-btn">
                     <span id="btn-load-work" data-ref="btnLoadWork">📂 Load Work</span> <input type="file" accept=".json" style="display:none" id="file-load-editor" data-ref="fileLoadEditor">
@@ -3197,7 +3198,35 @@ function initApp() {
     AppState.activeFunc = AppState.getOtherLabel();
 
     initEventListeners();
-    if (!openProjectFromLink()) StorageManager.checkAutoSaveOnLoad();
+    if (!openFromHost() && !openProjectFromLink()) StorageManager.checkAutoSaveOnLoad();
+}
+
+// Connection for a website that runs this tool and keeps the exercises itself, e.g. in a database (README, "Connecting the
+// tool to a website"). The site adds a script of its own BEFORE this one and sets there:
+//   window.SyntaxStudioHost = {
+//       exercise: a saved project (the object from a project file) to open in the editor, or null,
+//       save: { label: { de: '...', en: '...' }, run(exercise, studentPage) { ... } }   // or null
+//   };
+// "save" gives the editor one more button. run() gets the project (object) and the finished student page (HTML text).
+// The site relies on these names: please keep them (tests/host-connection.test.js checks them).
+function openFromHost() {
+    const host = window.SyntaxStudioHost;
+    if (!host || !host.exercise) return false;
+    StorageManager.restoreData(host.exercise); AppState.dirty = false;
+    return true;
+}
+
+function updateHostButton() {
+    const save = window.SyntaxStudioHost && window.SyntaxStudioHost.save;
+    DOM.btnHostSave.style.display = save ? '' : 'none';
+    if (save) DOM.btnHostSave.textContent = save.label[AppState.lang];
+}
+
+function saveToHost() {
+    const studentPage = exportToStudent('host');
+    if (!studentPage) return; // the teacher wants to check the word information first
+    AppState.dirty = false; // the site takes over from here: no "leave this page?" question
+    window.SyntaxStudioHost.save.run(StorageManager.snapshot(), studentPage);
 }
 
 // A project can be opened by link: index.html?project=caelio_1.json (a project file on the same website), e.g. from
@@ -3385,7 +3414,7 @@ function changeLanguage(lang) {
     DOM.btnExport.textContent = txt.btnExport; 
     if (DOM.btnPreview) { DOM.btnPreview.textContent = txt.btnPreview; DOM.btnPreview.title = txt.previewTitle; }
     if (DOM.vocabList) { DOM.vocabList.dataset.sig = ''; renderVocab(); }
-    DOM.btnSaveWork.textContent = txt.btnSaveWork;
+    DOM.btnSaveWork.textContent = txt.btnSaveWork; updateHostButton();
     DOM.btnResetColors.textContent = txt.btnResetColors;
     document.documentElement.lang = lang; updateTeacherCvdButton(); if (window.updateReadingAid) window.updateReadingAid();
     DOM.btnLoadWork.textContent = txt.btnLoadWork; 
@@ -4093,6 +4122,7 @@ function initEventListeners() {
     DOM.btnVocabShowNone.addEventListener('click', () => vocabShowEvery(false));
     DOM.vocabShowForm.addEventListener('change', () => { AppState.vocabShowForm = DOM.vocabShowForm.checked; StorageManager.debouncedAutoSave(); });
     DOM.btnSaveWork.addEventListener('click', () => StorageManager.exportProject());
+    DOM.btnHostSave.addEventListener('click', saveToHost);
     DOM.btnResetColors.addEventListener('click', restoreDefaultColors);
     DOM.btnCvdColors.addEventListener('click', toggleColorBlindColors);
 
@@ -5064,9 +5094,11 @@ window.addEventListener('beforeunload', (e) => {
 // progress (separate storage key) and links the guide and tables next to the tool, wherever the tool runs.
 let PREVIEW_BUILD = false, VIEW_BUILD = false, lastPreviewUrl = null;
 // exportToStudent('view'): the student page replaces the tool in this tab (a text page's "Analyse öffnen", see openProjectFromLink)
+// exportToStudent('host'): the finished page is returned as text instead of downloaded (see saveToHost)
 function exportToStudent(preview) {
+    const forHost = preview === 'host';
     VIEW_BUILD = preview === 'view';
-    PREVIEW_BUILD = !!preview && !VIEW_BUILD;
+    PREVIEW_BUILD = !!preview && !VIEW_BUILD && !forHost;
     let previewTab = null;
     if (PREVIEW_BUILD) { previewTab = window.open('', '_blank'); }
     else if (VIEW_BUILD) { /* no questions: the page is only shown */ }
@@ -5177,7 +5209,9 @@ const exerciseId = generateStableId(titleInput + baseText);
     const standardLabels = CONFIG.PRESETS[AppState.lang][AppState.level].concat(CONFIG.GROUP_LABELS[AppState.lang]);
     const exportLabels = AppState.functions.filter(l => standardLabels.indexOf(l) !== -1 || usedLabels.has(l));
 
-    const blob = new Blob(['\ufeff', generateStudentHTML(merged, updatedGroups, titleInput, exportLabels, imgUrl, teacherNotes, AppState.lang, CONFIG.ABBREVIATIONS, CONFIG.PRESETS, exerciseId, STUDENT_PAGE_CSS, STUDENT_PAGE_JS)], {type: 'text/html;charset=utf-8'}); // the BOM (first part) makes every browser and server read the page as UTF-8
+    const page = generateStudentHTML(merged, updatedGroups, titleInput, exportLabels, imgUrl, teacherNotes, AppState.lang, CONFIG.ABBREVIATIONS, CONFIG.PRESETS, exerciseId, STUDENT_PAGE_CSS, STUDENT_PAGE_JS);
+    if (forHost) return page;
+    const blob = new Blob(['\ufeff', page], {type: 'text/html;charset=utf-8'}); // the BOM (first part) makes every browser and server read the page as UTF-8
     const url = URL.createObjectURL(blob);
     if (VIEW_BUILD) { VIEW_BUILD = false; location.replace(url); return; }
     if (PREVIEW_BUILD) {
@@ -5320,7 +5354,7 @@ function generateStudentHTML(words, groups, title, allLabels, imgUrl, notes, lan
             const SHORTCUTS = ${forScript(LatinLabels.SHORTCUTS)};
             const SAFE_COLORS = ${forScript(CONFIG.SAFE_COLORS)}; const NEUTRAL_COLOR = ${forScript(CONFIG.NEUTRAL_COLOR)}; const CVD_SAFE = ${forScript(CONFIG.CVD_SAFE)}; const LINK_AFTER_SOLVE = ${forScript(!!AppState.linkAfterSolve)};
             const colors = ${forScript(AppState.colors)}; const abbreviations = ${forScript(allAbbrevs)}; const labelMap = ${forScript(labelMap)};
-            const studentTexts = ${forScript(studentTexts)}; let currentLang = ${forScript(lang)}; const HELP_BASE = ${forScript(PREVIEW_BUILD || VIEW_BUILD || /^https?:$/.test(location.protocol) ? new URL('.', location.href).href : '')}; const titleInput = ${forScript(title)};
+            const studentTexts = ${forScript(studentTexts)}; let currentLang = ${forScript(lang)}; const HELP_BASE = ${forScript(PREVIEW_BUILD || VIEW_BUILD || /^https?:$/.test(location.protocol) ? new URL('.', document.baseURI).href : '')}; const titleInput = ${forScript(title)};
             const saveKey = 'latin_progress_' + (document.title || 'exercise').replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_' + ${forScript(exerciseId)}${PREVIEW_BUILD ? " + '_preview'" : ''};
         <\/script>
         <script>
