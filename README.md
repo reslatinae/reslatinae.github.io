@@ -27,6 +27,24 @@ The AI writes a **draft that the teacher corrects**, not a finished answer. Revi
 
 Grammar-side rules (the prompt, the label sets, the preposition list, the enclitic rule) are documented and questioned in `docs/syntax-analyse-review.md`. Decisions about them are the author's.
 
+## Connecting the tool to a website
+
+A website can run the tool from its own server and keep the exercises itself, for example in a database, without changing any file of the tool. This was made for the NetClassics pages of the University of Zurich. An update then means replacing the tool's files by the new ones.
+
+The website adds a script of its own to the `<head>` of `index.html` (while serving it, not in the file) and sets there:
+
+```js
+window.SyntaxStudioHost = {
+    exercise: null,              // or a saved project (the object from a project file): it is opened in the editor
+    save: {                      // or null: no extra button
+        label: { de: 'In NetClassics speichern', en: 'Save to NetClassics' },
+        run(exercise, studentPage) { /* project (object) and finished student page (HTML text) */ }
+    }
+};
+```
+
+If the page is served from an address outside the tool's folder, add `<base href=".../tool/">` as the first element of the `<head>`, so that the tool finds its own files; the help links of the student pages follow it. The names above and what they do must stay the same; `tests/host-connection.test.js` checks that. With the proxy, the website's address also has to be allowed there (`worker/README.md`).
+
 ## What is in this repository
 
 | Path | What it is |
