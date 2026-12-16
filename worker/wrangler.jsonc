@@ -9,7 +9,7 @@
 
   "vars": {
     // Websites allowed to use the proxy (the browser's Origin header: scheme + host, no path).
-    "ALLOWED_ORIGINS": "https://reslatinae.github.io,https://federicodip.github.io",
+    "ALLOWED_ORIGINS": "https://reslatinae.github.io,https://federicodip.github.io,https://www.iaka.uzh.ch",
     // Models the proxy will forward; anything else is refused before it costs money.
     "ALLOWED_MODELS": "gpt-5.6-luna,gpt-5.6-terra"
   },
