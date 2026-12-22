@@ -106,7 +106,9 @@
         .tag-word.m-cont, .punct-span.m-cont { margin-left: 0 !important; border-top-left-radius: 0; border-bottom-left-radius: 0; }
         .punct-span.m-punct { padding-left: 0; padding-right: 4px; }
         .tag-word.m-cont:not(.attr-underline)::after { content: none; }
-        .tag-word.m-head::after { left: var(--lbl-left, 50%); }
+        .tag-word.m-head::after, .tag-word.m-label::after { left: var(--lbl-left, 50%); }
+        .tag-word.m-cont.m-label:not(.attr-underline)::after { content: attr(data-short); }
+        .tag-word.m-head.m-genhead::after { content: 'GEN'; }
         .tag-word.m-cont.attr-underline::after { content: 'GEN'; }
         .split-right { border-right: 3px dashed #ef4444 !important; margin-right: 12px !important; }
         
@@ -3810,7 +3812,7 @@ function computeMergeJoins() {
 function applyMergeLook() {
     const area = DOM.taggingArea; if (!area) return;
     area.querySelectorAll('.m-open, .m-cont, .m-head').forEach(el => {
-        el.classList.remove('m-open', 'm-cont', 'm-head');
+        el.classList.remove('m-open', 'm-cont', 'm-head', 'm-label', 'm-genhead');
         if (el.classList.contains('m-punct')) { el.classList.remove('m-punct'); el.style.backgroundColor = ''; el.style.paddingTop = el.style.paddingBottom = el.style.fontSize = el.style.lineHeight = el.style.borderBottom = ''; }
         el.style.removeProperty('--lbl-left'); delete el.dataset.gen;
     });
@@ -3829,7 +3831,6 @@ function applyMergeLook() {
     //  the longest stretch of words without a genitive, where the labels can't collide)
     runs.forEach(run => {
         const head = run[0], top = head.offsetTop;
-        if (head.classList.contains('attr-underline')) return;
         const line = run.filter(el => Math.abs(el.offsetTop - top) < 4 && el.offsetParent === head.offsetParent);
         let best = null, cur = null;
         line.forEach(el => {
@@ -3839,9 +3840,11 @@ function applyMergeLook() {
             const w = cur.b.offsetLeft + cur.b.offsetWidth - cur.a.offsetLeft;
             if (!best || w > best.w || cur.a === best.a) best = { a: cur.a, b: cur.b, w };
         });
-        if (!best || best.a !== head && best.a.offsetLeft < head.offsetLeft) return;
-        const mid = (best.a.offsetLeft + best.b.offsetLeft + best.b.offsetWidth) / 2 - head.offsetLeft;
-        if (Math.abs(mid - head.offsetWidth / 2) > 1) head.style.setProperty('--lbl-left', mid + 'px');
+        if (!best) return; // the whole block is genitive: the first word keeps "FUNCTION (GEN)"
+        let target = head;
+        if (head.classList.contains('attr-underline')) { head.classList.add('m-genhead'); best.a.classList.add('m-label'); target = best.a; } // first word is a genitive: it says GEN, the block's label moves along
+        const mid = (best.a.offsetLeft + best.b.offsetLeft + best.b.offsetWidth) / 2 - target.offsetLeft;
+        if (Math.abs(mid - target.offsetWidth / 2) > 1) target.style.setProperty('--lbl-left', mid + 'px');
     });
 }
 // Labels and brackets are measured from the layout. If the editor was drawn while still hidden (first opening),
