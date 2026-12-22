@@ -2826,7 +2826,7 @@ const CONFIG = {
             aiErrOther: "OpenAI error: ",
             aiCoverageWarn: "The AI's answer does not match the text word for word.", aiMissingWords: "Missing from the answer: ", aiExtraWords: "Not in the text: ", aiCoverageAsk: "Import anyway? (Cancel to try again.)",
             phWordErrorHint: "E.g. Check the case ending...", phGroupErrorHint: "E.g. Think about what introduces this clause...",
-            colorBtn: "Change colour", colorTitle: "Colour for:", colorInUse: "Used by {label} (it will turn grey)", colorReset: "↺ Default colour", hideLbl: "🚫 Hide from students", showLbl: "👁 Show to students again", hideUsed: "Still used by {n} word(s) or bracket(s). Change them to:", hideMove: "Change and hide", hiddenTip: "Hidden from students – click to show it again"
+            colorBtn: "Change colour", colorTitle: "Colour for:", colorInUse: "Used by {label} (it will turn grey)", colorReset: "↺ Default colour", hideLbl: "🚫 Hide from students", showLbl: "👁 Show to students again", hideUsed: "Still used {n}. Change to:", hideOnce: "once", hideTimes: "{n} times", hideMove: "Change and hide", hiddenTip: "Hidden from students – click to show it again"
         },
         de: {
             heading: "Syntax-Studio Latein", instrH3: "Schritt 1: Einrichtung",
@@ -2877,7 +2877,7 @@ const CONFIG = {
             aiErrOther: "OpenAI-Fehler: ",
             aiCoverageWarn: "Die Antwort der KI stimmt nicht Wort für Wort mit dem Text überein.", aiMissingWords: "In der Antwort fehlt: ", aiExtraWords: "Nicht im Text: ", aiCoverageAsk: "Trotzdem importieren? (Abbrechen, um es erneut zu versuchen.)",
             phWordErrorHint: "Z.B. Achten Sie auf die Kasusendung...", phGroupErrorHint: "Z.B. Überlegen Sie, was diesen Satz einleitet...",
-            colorBtn: "Farbe ändern", colorTitle: "Farbe für:", colorInUse: "Belegt von {label} (wird dann grau)", colorReset: "↺ Standardfarbe", hideLbl: "🚫 Für Studierende ausblenden", showLbl: "👁 Für Studierende wieder einblenden", hideUsed: "Noch bei {n} Wort/Wörtern oder Klammer(n) verwendet. Umstellen auf:", hideMove: "Umstellen und ausblenden", hiddenTip: "Für Studierende ausgeblendet – zum Einblenden anklicken"
+            colorBtn: "Farbe ändern", colorTitle: "Farbe für:", colorInUse: "Belegt von {label} (wird dann grau)", colorReset: "↺ Standardfarbe", hideLbl: "🚫 Für Studierende ausblenden", showLbl: "👁 Für Studierende wieder einblenden", hideUsed: "Wird noch {n} verwendet. Umstellen auf:", hideOnce: "einmal", hideTimes: "{n}-mal", hideMove: "Umstellen und ausblenden", hiddenTip: "Für Studierende ausgeblendet – zum Einblenden anklicken"
         }
     }
 };
@@ -3758,7 +3758,7 @@ function openColorPopover(label, anchor) {
     } else if (label !== AppState.getOtherLabel()) {
         const n = labelUseCount(label);
         if (n) {
-            const p = document.createElement('div'); p.textContent = txt.hideUsed.replace('{n}', n); row.appendChild(p);
+            const p = document.createElement('div'); p.textContent = txt.hideUsed.replace('{n}', n === 1 ? txt.hideOnce : txt.hideTimes.replace('{n}', n)); row.appendChild(p);
             const sel = document.createElement('select');
             const def2 = hiddenFallback(label);
             visibleFunctions().filter(f => f !== label).forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = f; if (f === def2) o.selected = true; sel.appendChild(o); });
