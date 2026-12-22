@@ -3844,8 +3844,23 @@ function applyMergeLook() {
         if (Math.abs(mid - head.offsetWidth / 2) > 1) head.style.setProperty('--lbl-left', mid + 'px');
     });
 }
-let mergeLookTimer = null;
-window.addEventListener('resize', () => { clearTimeout(mergeLookTimer); mergeLookTimer = setTimeout(() => { if (DOM.taggingArea && DOM.taggingArea.offsetParent) applyMergeLook(); }, 150); });
+// Labels and brackets are measured from the layout. If the editor was drawn while still hidden (first opening),
+// before the web font had loaded, or the window/zoom changed, measure again once the real layout is there.
+let mergeLookTimer = null, mergeLookWidth = -1;
+function remeasureEditor() {
+    clearTimeout(mergeLookTimer);
+    mergeLookTimer = setTimeout(() => { if (DOM.taggingArea && DOM.taggingArea.offsetParent && AppState.words.length) updateGroupUI(); }, 60);
+}
+window.addEventListener('resize', remeasureEditor);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasureEditor);
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', remeasureEditor);
+if (window.ResizeObserver) {
+    const startObserver = () => {
+        const area = document.getElementById('tagging-area'); if (!area) return;
+        new ResizeObserver(entries => { const w = Math.round(entries[0].contentRect.width); if (w !== mergeLookWidth) { mergeLookWidth = w; if (w) remeasureEditor(); } /* also when it becomes visible again */ }).observe(area);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver); else startObserver();
+}
 
 function renderEditor() {
     const area = DOM.taggingArea;
