@@ -105,7 +105,8 @@
         .tag-word.m-open, .punct-span.m-open { margin-right: 0 !important; border-top-right-radius: 0; border-bottom-right-radius: 0; }
         .tag-word.m-cont, .punct-span.m-cont { margin-left: 0 !important; border-top-left-radius: 0; border-bottom-left-radius: 0; }
         .punct-span.m-punct { padding-left: 0; padding-right: 4px; }
-        .tag-word.m-cont::after { content: none; }
+        .tag-word.m-cont:not(.attr-underline)::after { content: none; }
+        .tag-word.m-head::after { left: var(--lbl-left, 50%); }
         .tag-word.m-cont.attr-underline::after { content: 'GEN'; }
         .split-right { border-right: 3px dashed #ef4444 !important; margin-right: 12px !important; }
         
@@ -3794,7 +3795,8 @@ function computeMergeJoins() {
         let n = i + 1; while (n < W.length && W[n].f === P) n++;
         if (n >= W.length) continue;
         const pv = W[i - 1], nx = W[n];
-        if (f[i - 1] !== P && f[i - 1] !== other && f[i - 1] === nx.f && !pv.isSplit && grp[i - 1] === grp[n] && pv.b === 0) { f[i] = f[i - 1]; grp[i] = grp[i - 1]; }
+        const endsSentence = W[i].b !== -1 && CONFIG.SENTENCE_ENDERS.some(c => (W[i].w || '').includes(c));
+        if (!endsSentence && f[i - 1] !== P && f[i - 1] !== other && f[i - 1] === nx.f && !pv.isSplit && grp[i - 1] === grp[n] && pv.b === 0) { f[i] = f[i - 1]; grp[i] = grp[i - 1]; }
     }
     return W.map((t, i) => {
         if (i === 0) return false;
@@ -3802,6 +3804,48 @@ function computeMergeJoins() {
         return mergeable && f[i] === f[i - 1] && !W[i - 1].isSplit && grp[i] === grp[i - 1] && W[i - 1].b !== 1;
     });
 }
+
+// Draws the words that will form one block on the student page as one joined button, with one label
+// centred underneath (on the live page; called whenever words, functions or brackets change).
+function applyMergeLook() {
+    const area = DOM.taggingArea; if (!area) return;
+    area.querySelectorAll('.m-open, .m-cont, .m-head').forEach(el => {
+        el.classList.remove('m-open', 'm-cont', 'm-head');
+        if (el.classList.contains('m-punct')) { el.classList.remove('m-punct'); el.style.backgroundColor = ''; el.style.paddingTop = el.style.paddingBottom = el.style.fontSize = el.style.lineHeight = el.style.borderBottom = ''; }
+        el.style.removeProperty('--lbl-left'); delete el.dataset.gen;
+    });
+    const joins = computeMergeJoins();
+    const runs = [];
+    joins.forEach((j, i) => {
+        if (!j) return;
+        const el = document.getElementById('word-' + i), prev = document.getElementById('word-' + (i - 1));
+        if (!el || !prev) return;
+        if (!prev.classList.contains('m-cont')) { prev.classList.add('m-head'); runs.push([prev]); }
+        prev.classList.add('m-open'); el.classList.add('m-cont'); runs[runs.length - 1].push(el);
+        if (el.classList.contains('punct-span')) { el.classList.add('m-punct'); el.style.backgroundColor = prev.style.backgroundColor; const c = getComputedStyle(prev); el.style.paddingTop = c.paddingTop; el.style.paddingBottom = c.paddingBottom; el.style.fontSize = c.fontSize; el.style.lineHeight = c.lineHeight; el.style.borderBottom = c.borderBottomWidth + ' ' + c.borderBottomStyle + ' ' + c.borderBottomColor; } // same height as the words
+    });
+    // the label of a joined button sits in the middle of the part on the first line
+    // (genitive attributes keep their own GEN label under their word, so the block's label is centred under
+    //  the longest stretch of words without a genitive, where the labels can't collide)
+    runs.forEach(run => {
+        const head = run[0], top = head.offsetTop;
+        if (head.classList.contains('attr-underline')) return;
+        const line = run.filter(el => Math.abs(el.offsetTop - top) < 4 && el.offsetParent === head.offsetParent);
+        let best = null, cur = null;
+        line.forEach(el => {
+            if (el.classList.contains('attr-underline')) { cur = null; return; }
+            if (el.classList.contains('punct-span')) return; // commas neither start nor end a stretch
+            if (!cur) { cur = { a: el, b: el }; } else cur.b = el;
+            const w = cur.b.offsetLeft + cur.b.offsetWidth - cur.a.offsetLeft;
+            if (!best || w > best.w || cur.a === best.a) best = { a: cur.a, b: cur.b, w };
+        });
+        if (!best || best.a !== head && best.a.offsetLeft < head.offsetLeft) return;
+        const mid = (best.a.offsetLeft + best.b.offsetLeft + best.b.offsetWidth) / 2 - head.offsetLeft;
+        if (Math.abs(mid - head.offsetWidth / 2) > 1) head.style.setProperty('--lbl-left', mid + 'px');
+    });
+}
+let mergeLookTimer = null;
+window.addEventListener('resize', () => { clearTimeout(mergeLookTimer); mergeLookTimer = setTimeout(() => { if (DOM.taggingArea && DOM.taggingArea.offsetParent) applyMergeLook(); }, 150); });
 
 function renderEditor() {
     const area = DOM.taggingArea;
@@ -3894,16 +3938,6 @@ function renderEditor() {
     // Append the final box to the fragment
     fragment.appendChild(currentSentenceBox);
 
-    // Show words that will form one block on the student page as one joined button
-    const joins = computeMergeJoins();
-    joins.forEach((j, i) => {
-        if (!j) return;
-        const el = fragment.querySelector('#word-' + i), prev = fragment.querySelector('#word-' + (i - 1));
-        if (!el || !prev) return;
-        prev.classList.add('m-open'); el.classList.add('m-cont');
-        if (el.classList.contains('punct-span')) { el.classList.add('m-punct'); el.style.backgroundColor = prev.style.backgroundColor || (fragment.querySelector('#word-' + (i - 2)) || {}).style?.backgroundColor || ''; }
-        else if (prev.classList.contains('m-punct') && !prev.style.backgroundColor) prev.style.backgroundColor = el.style.backgroundColor;
-    });
     
     // 3. Append EVERYTHING to the live DOM in one single operation!
     area.appendChild(fragment); 
@@ -4095,9 +4129,11 @@ function updateWordVisuals(idx) {
     
     if (item.u) span.classList.add('attr-underline');
     else span.classList.remove('attr-underline');
+    updateGroupUI(); // a new function can join or separate blocks: show that at once (brackets follow)
 }
 
 function updateGroupUI() {
+    applyMergeLook(); // blocks can change with the brackets; done first, because joined words change the spacing
     AppState.ui.hoveredGroupIndex = null; 
     document.querySelectorAll('.group-bracket').forEach(e => e.remove());
     
@@ -4135,16 +4171,27 @@ function updateGroupUI() {
 
         if (actualStart > actualEnd) return; 
 
-        for(let j = actualStart; j <= actualEnd; j++) {
-            let el = document.getElementById(`word-${j}`);
-            if(!el || el.classList.contains('punct-span')) continue;
+        // one bracket piece per line (not per word), so there are no seams between words
+        const els = [];
+        for (let k = actualStart; k <= actualEnd; k++) { const e = document.getElementById(`word-${k}`); if (e && !e.classList.contains('punct-span')) els.push({ k, e }); }
+        const segs = [];
+        els.forEach(x => { const last = segs[segs.length - 1]; if (last && Math.abs(last[0].e.offsetTop - x.e.offsetTop) < 4 && last[0].e.offsetParent === x.e.offsetParent) last.push(x); else segs.push([x]); });
+        segs.forEach(seg => {
+            const el = seg[0].e, lastEl = seg[seg.length - 1].e;
+            const hasStart = seg[0].k === actualStart, hasEnd = seg[seg.length - 1].k === actualEnd;
+            const j = hasStart ? actualStart : -1;
             
             let bracket = document.createElement('div');
             bracket.className = 'group-bracket';
             bracket.style.top = `-${tierOffset}px`; bracket.style.bottom = `-4px`;
             bracket.style.borderTopColor = groupColor; bracket.style.backgroundColor = groupColor + '30';
             
-            if(j === actualStart) {
+            // the piece reaches from the first to the last word of this line
+            const span = (lastEl.offsetLeft + lastEl.offsetWidth) - (el.offsetLeft + el.offsetWidth);
+            bracket.style.right = `-${span + 2}px`;
+            if (!hasStart) { bracket.style.left = '-2px'; bracket.style.borderTopLeftRadius = '0'; bracket.style.borderBottomLeftRadius = '0'; }
+            if (!hasEnd) { bracket.style.borderTopRightRadius = '0'; bracket.style.borderBottomRightRadius = '0'; }
+            if(hasStart) {
                 bracket.classList.add('bracket-start');
                 bracket.style.left = `-${g.tier * 4}px`; bracket.style.borderLeftColor = groupColor;
                 
@@ -4165,9 +4212,9 @@ function updateGroupUI() {
                 }
                 bracket.appendChild(badge);
             }
-            if(j === actualEnd) {
+            if(hasEnd) {
                 bracket.classList.add('bracket-end');
-                bracket.style.right = `-${g.tier * 4}px`; bracket.style.borderRightColor = groupColor;
+                bracket.style.right = `-${span + g.tier * 4}px`; bracket.style.borderRightColor = groupColor;
                 if(actualStart !== actualEnd) {
                     let endControls = document.createElement('div'); endControls.className = 'bracket-end-controls'; endControls.style.background = groupColor;
                     let endDrag = `draggable="true" data-drag-type="end" data-group-idx="${g.originalIndex}"`;
@@ -4176,7 +4223,7 @@ function updateGroupUI() {
                 }
             }
             el.appendChild(bracket);
-        }
+        });
     });
 }
 
@@ -5232,7 +5279,8 @@ function exportToStudent(preview) {
             while(nextIdx < tempTokens.length && tempTokens[nextIdx].f === CONFIG.PUNCT) { nextIdx++; }
             if(nextIdx < tempTokens.length) {
                 let next = tempTokens[nextIdx];
-                if(prev.f !== CONFIG.PUNCT && prev.f !== AppState.getOtherLabel() && prev.f === next.f && !prev.isSplit && prev.activeGroups === next.activeGroups && prev.b === 0) {
+                const endsSentence = curr.b !== -1 && CONFIG.SENTENCE_ENDERS.some(c => (curr.w || '').includes(c)); // never join across the end of a sentence
+                if(!endsSentence && prev.f !== CONFIG.PUNCT && prev.f !== AppState.getOtherLabel() && prev.f === next.f && !prev.isSplit && prev.activeGroups === next.activeGroups && prev.b === 0) {
                     curr.f = prev.f; curr.activeGroups = prev.activeGroups;
                 }
             }
