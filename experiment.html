@@ -791,6 +791,16 @@
         body.high-contrast .model-text { background: #2a2418; border-left-color: #d4a861; }
         body.high-contrast .model-head { color: #f0c987; } body.high-contrast .model-body { color: #fff; } body.high-contrast .model-note { color: #ddd; }
         @media print { .model-btn { display: none; } }
+        /* "Auswertung": a short evaluation once the whole page is done */
+        #eval-wrap { margin: 24px 0 8px; text-align: center; }
+        .eval-btn { font-weight: 600; }
+        #eval-panel { text-align: left; margin: 14px auto 0; max-width: 760px; padding: 16px 20px; border: 1px solid #efeae1; border-radius: 10px; background: #fdfcfa; line-height: 1.55; }
+        #eval-panel h3 { margin: 0 0 8px; font-size: 1.1rem; }
+        #eval-panel .ev-area { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid #8b5cf6; background: #fff; }
+        #eval-panel .ev-tip { margin-top: 6px; color: #4d4539; }
+        #eval-panel .ev-strong { margin-top: 10px; color: #166534; }
+        body.high-contrast #eval-panel { background: #111; border-color: #555; } body.high-contrast #eval-panel .ev-area { background: #000; } body.high-contrast #eval-panel .ev-tip { color: #ddd; }
+        @media print { #eval-wrap .eval-btn { display: none !important; } }
         /* "Satzbild": the sentence laid out with the indentation method (clauses indented by depth) */
         .sb-btn { margin: 0 0 12px; padding: 5px 12px; border: 1px solid #d6cfc2; border-radius: 6px; background: #fff; color: #1d1914; cursor: pointer; font-size: .85rem; }
         .sb-btn:hover { border-color: #1d1914; }
@@ -1203,6 +1213,98 @@
             });
         })();
 
+
+        // ---- "Auswertung": once the whole page is done, one or two areas with the most mistakes, as suggestions ----
+        let evalGenFalse = 0, evalGenShown = 0; // words wrongly marked as genitive attributes; genitive attributes shown by 'Lösung zeigen'
+        function evalChosen(el, sel) { el.dataset.chosen = ((el.dataset.chosen || '') + '|' + gCanon(sel)).replace(/^\|/, ''); }
+        const EVAL_T = {
+            de: {
+                show: '📊 Auswertung anzeigen', hide: '📊 Auswertung ausblenden', title: 'Ihre Auswertung',
+                summary: (a, b) => `Sie haben <strong>${a} von ${b}</strong> Aufgaben beim ersten Versuch richtig gelöst.`,
+                lvl: ['Bleiben Sie dran – mit jedem Text wird es leichter.', 'Eine solide Leistung.', 'Das ist ein sehr gutes Ergebnis.'],
+                perfect: 'Ausgezeichnet: Sie haben alles beim ersten Versuch richtig bestimmt. Versuchen Sie als Nächstes einen anspruchsvolleren Text oder den Prüfungsmodus.',
+                strong: (l) => `Besonders sicher waren Sie bei: ${l}.`,
+                focus1: 'Darauf lohnt es sich beim nächsten Text besonders zu achten:', focus2: 'Darauf lohnt es sich beim nächsten Text besonders zu achten:',
+                area: (l, n, tot) => `<strong>${l}</strong>: ${n} von ${tot} nicht auf Anhieb erkannt.`,
+                conf: (o) => ` Meist haben Sie stattdessen <strong>${o}</strong> gewählt.`,
+                tip: 'Tipp: ',
+                gen: (m, f) => `<strong>Genitivattribute</strong>: ${[m ? (m === 1 ? 'eines übersehen' : m + ' übersehen') : '', f ? (f === 1 ? 'ein Wort fälschlich markiert' : f + ' Wörter fälschlich markiert') : ''].filter(Boolean).join(', ')}.`,
+                genTip: 'Fragen Sie bei jedem Substantiv „wessen?“: Hängt ein Wort im Genitiv von ihm ab (<i class="la">domus patris</i> – das Haus des Vaters), ist es ein Genitivattribut. Ein Genitiv, der von einem Verb oder Adjektiv abhängt, ist dagegen keines.',
+                practise: 'So können Sie das üben: Suchen Sie in Ihrem nächsten Text zuerst gezielt nach diesen Stellen, bevor Sie den Rest bestimmen.',
+                tipGeneric: 'Fragen Sie sich bei jedem Block: Welche Aufgabe hat er im Satz, und woran erkenne ich das an der Form?'
+            },
+            en: {
+                show: '📊 Show evaluation', hide: '📊 Hide evaluation', title: 'Your evaluation',
+                summary: (a, b) => `You got <strong>${a} of ${b}</strong> tasks right at the first attempt.`,
+                lvl: ['Keep going – it gets easier with every text.', 'A solid result.', 'That is a very good result.'],
+                perfect: 'Excellent: you got everything right at the first attempt. Next, try a more demanding text or exam mode.',
+                strong: (l) => `You were especially confident with: ${l}.`,
+                focus1: 'Worth paying special attention to in your next text:', focus2: 'Worth paying special attention to in your next text:',
+                area: (l, n, tot) => `<strong>${l}</strong>: ${n} of ${tot} not recognised at the first attempt.`,
+                conf: (o) => ` Most often you chose <strong>${o}</strong> instead.`,
+                tip: 'Tip: ',
+                gen: (m, f) => `<strong>Genitive attributes</strong>: ${[m ? (m === 1 ? 'one missed' : m + ' missed') : '', f ? (f === 1 ? 'one word marked wrongly' : f + ' words marked wrongly') : ''].filter(Boolean).join(', ')}.`,
+                genTip: 'Ask “whose?” for every noun: if a word in the genitive depends on it (<i class="la">domus patris</i> – the father’s house), it is a genitive attribute. A genitive that depends on a verb or an adjective is not one.',
+                practise: 'A good way to practise: in your next text, look for these places first, before you analyse the rest.',
+                tipGeneric: 'Ask yourself for every block: what job does it do in the sentence, and how does its form show that?'
+            }
+        };
+        function evalAllDone() {
+            const items = document.querySelectorAll('.hover-word, .g-label');
+            if (!items.length) return false;
+            if (exMode === 'exam') return examFinalized;
+            return Array.from(items).every(el => el.dataset.done === 'true') && !document.querySelector('.s-text[data-u="true"]:not(.marked-gen)');
+        }
+        function evalUpdateVisibility() {
+            const w = document.getElementById('eval-wrap'); if (!w) return;
+            const done = evalAllDone(); w.hidden = !done;
+            const btn = document.getElementById('btn-eval'), panel = document.getElementById('eval-panel');
+            if (!done) { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+            btn.textContent = (EVAL_T[currentLang] || EVAL_T.de)[panel.hidden ? 'show' : 'hide'];
+        }
+        function evalBuild() {
+            const T = EVAL_T[currentLang] || EVAL_T.de, G = gT();
+            const items = Array.from(document.querySelectorAll('.hover-word, .g-label'));
+            const stat = {}; let firstTry = 0;
+            items.forEach(el => {
+                const ans = el.classList.contains('hover-word') ? el.dataset.ans : el.parentElement.dataset.ans;
+                const c = gCanon(ans); const s0 = stat[c] = stat[c] || { tot: 0, err: 0, conf: {} }; s0.tot++;
+                if (parseInt(el.dataset.mistakes || 0) > 0) {
+                    s0.err++;
+                    ((el.dataset.chosen || el.dataset.tried || '').split('|')).filter(Boolean).forEach(x => { if (x !== c) s0.conf[x] = (s0.conf[x] || 0) + 1; });
+                } else firstTry++;
+            });
+            const gensAll = document.querySelectorAll('.s-text[data-u="true"]').length;
+            const genMissed = document.querySelectorAll('.s-text[data-u="true"]:not(.marked-gen)').length + evalGenShown;
+            const genErr = genMissed + evalGenFalse;
+            const total = items.length + gensAll, right = firstTry + (gensAll - genMissed);
+            const rate = total ? right / total : 1;
+            let h = `<h3>${T.title}</h3><p>${T.summary(right, total)} ${rate >= .85 ? T.lvl[2] : rate >= .6 ? T.lvl[1] : T.lvl[0]}</p>`;
+            // the areas: most blocks with a mistake first, then the higher share
+            const areas = Object.keys(stat).filter(k => stat[k].err > 0).map(k => ({ k, n: stat[k].err, r: stat[k].err / stat[k].tot }));
+            if (genErr > 0) areas.push({ k: '#gen', n: genErr, r: gensAll ? Math.min(1, genErr / gensAll) : 1 });
+            areas.sort((a, b) => b.n - a.n || b.r - a.r);
+            const pick = areas.slice(0, 1); if (areas[1] && areas[1].n * 2 >= areas[0].n) pick.push(areas[1]);
+            const strong = Object.keys(stat).filter(k => stat[k].err === 0 && stat[k].tot >= 2).sort((a, b) => stat[b].tot - stat[a].tot).slice(0, 3).map(gDisp);
+            if (!pick.length) return h + `<p>${T.perfect}</p>`;
+            if (strong.length) h += `<p class="ev-strong">✓ ${T.strong(strong.join(', '))}</p>`;
+            h += `<p>${T.focus1}</p>`;
+            pick.forEach(a => {
+                if (a.k === '#gen') { h += `<div class="ev-area">${T.gen(genMissed, evalGenFalse)}<div class="ev-tip">${T.tip}${T.genTip}</div></div>`; return; }
+                const s0 = stat[a.k]; const top = Object.keys(s0.conf).sort((x, y) => s0.conf[y] - s0.conf[x])[0];
+                const mix = top ? (G.mix || {})[top + '>' + a.k] : null;
+                const tip = mix || (gFn(gDisp(a.k)) || gFn(a.k) || [])[0] || T.tipGeneric;
+                h += `<div class="ev-area">${T.area(gDisp(a.k), s0.err, s0.tot)}${top ? T.conf(gDisp(top)) : ''}<div class="ev-tip">${T.tip}${tip}</div></div>`;
+            });
+            return h + `<p style="margin-top:12px">${T.practise}</p>`;
+        }
+        function toggleEval() {
+            const panel = document.getElementById('eval-panel'), btn = document.getElementById('btn-eval');
+            if (panel.hidden) { panel.innerHTML = evalBuild(); panel.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+            else { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+            evalUpdateVisibility();
+        }
+        function evalRefresh() { const panel = document.getElementById('eval-panel'); if (panel && !panel.hidden) panel.innerHTML = evalBuild(); evalUpdateVisibility(); }
         // ---- "Satzbild": the solved sentence laid out with the indentation method ----
         // Each bracket for a clause (Nebensatz, Relativsatz, AcI/NcI/AcP, and the teacher's own bracket names) starts an
         // indented line; participles and ablatives absolute stay in their line, underlined with their name.
@@ -1983,10 +2085,11 @@
             const el = guided.el; if (!el || guided.hold) return;
             studentDirty = true;
             if (guided.type === 'gen') {
-                el.querySelectorAll('.s-text[data-u="true"]:not(.marked-gen)').forEach(st => st.classList.add('marked-gen'));
+                el.querySelectorAll('.s-text[data-u="true"]:not(.marked-gen)').forEach(st => { st.classList.add('marked-gen'); evalGenShown++; }); // shown, not found: counts in the evaluation
                 check(); guided.hold = true; guidedRender(`${gT().solutionShown}: ${gT().genOk.replace(/^\S+\s/, '')}${guidedNote(el)}`, true); return;
             }
             const m = el.classList.contains('hover-word') ? 'word' : 'group'; const ans = guidedAnswer(el);
+            if (!parseInt(el.dataset.mistakes || 0)) el.dataset.mistakes = 1; // answer shown: counts as not recognised
             solve(el, ans, m); answeredItems++; check(); guidedSolved(el, ans, true);
         }
 
@@ -2352,7 +2455,7 @@
                 }
             });
             updateStudentShortcuts(); 
-            closeColorPopover(false); renderLegend(); sbRefresh();
+            closeColorPopover(false); renderLegend(); sbRefresh(); evalRefresh();
             if (exMode === 'guided') guidedRender();
         }
 
@@ -2510,7 +2613,7 @@
                         if (activeSubWord.dataset.u === "true") { activeSubWord.classList.add('marked-gen'); check(); guidedGenFound(blk); }
                         else {
                             const w = activeSubWord; w.classList.add('error-gen'); setTimeout(() => w.classList.remove('error-gen'), 800);
-                            blk.dataset.genMistakes = parseInt(blk.dataset.genMistakes || 0) + 1;
+                            blk.dataset.genMistakes = parseInt(blk.dataset.genMistakes || 0) + 1; evalGenFalse++;
                             guidedRender('✗ ' + gT().notGen, false, parseInt(blk.dataset.genMistakes) >= 3);
                         }
                         return;
@@ -2526,7 +2629,7 @@
                             const currentSubWord = activeSubWord; 
                             currentSubWord.classList.add('error-gen');
                             setTimeout(() => currentSubWord.classList.remove('error-gen'), 800);
-                            showToast(t.notGenitive, true);
+                            showToast(t.notGenitive, true); evalGenFalse++;
                         }
                     } else {
                         activeSubWord.classList.remove('marked-gen');
@@ -2551,7 +2654,7 @@
                     if(sel === correct) {
                         solve(activeEl, correct, mode); showToast(t.correct, false); answeredItems++;
                     } else { 
-                        let mistakes = parseInt(activeEl.dataset.mistakes || 0) + 1; activeEl.dataset.mistakes = mistakes;
+                        let mistakes = parseInt(activeEl.dataset.mistakes || 0) + 1; activeEl.dataset.mistakes = mistakes; evalChosen(activeEl, sel);
                         if(mistakes >= 2) { showToast(t.incorrect + correct, true); solve(activeEl, correct, mode); answeredItems++; } 
                         else { 
                             const errHint = activeEl.dataset.errhint;
@@ -2562,6 +2665,7 @@
                 } else {
                     if(sel === correct) { solve(activeEl, correct, mode); examScore++; } 
                     else {
+                        activeEl.dataset.mistakes = 1; evalChosen(activeEl, sel);
                         solve(activeEl, correct, mode);
                         if(mode === "word") { activeEl.style.border = "2px solid #ef4444"; } 
                         else { activeEl.parentElement.style.borderColor = "#ef4444"; }
@@ -2641,6 +2745,7 @@ function dismissToastOnInteraction() {
                 }
             }); 
             
+            evalUpdateVisibility();
             const currentMarkedGens = document.querySelectorAll('.s-text[data-u="true"].marked-gen').length;
 			if (exMode === 'exam' && !examFinalized && answeredItems === totalPhrases && currentMarkedGens === totalGens && totalPhrases > 0) {
                 finalizeExam();
@@ -2649,7 +2754,7 @@ function dismissToastOnInteraction() {
 
         function finalizeExam() {
             if (examFinalized) return;
-            examFinalized = true;
+            examFinalized = true; setTimeout(evalUpdateVisibility, 0);
             const t = studentTexts[currentLang];
             let genScore = 0;
             document.querySelectorAll('.s-text[data-u="true"]').forEach(st => {
@@ -2690,6 +2795,7 @@ function dismissToastOnInteraction() {
                 if (el.dataset.done !== "true") {
                     const m = el.classList.contains('hover-word') ? "word" : "group";
                     const correct = m === "word" ? el.dataset.ans : el.parentElement.dataset.ans;
+                    el.dataset.mistakes = 1; // unanswered counts as a mistake in the evaluation too
                     solve(el, correct, m);
                     if (m === "word") { el.style.border = "2px solid #ef4444"; }
                     else { el.parentElement.style.borderColor = "#ef4444"; }
@@ -2711,7 +2817,7 @@ function dismissToastOnInteraction() {
             if(!confirm(t.saveWarning)) return;
 
             const items = Array.from(document.querySelectorAll('.hover-word, .g-label'));
-            const state = items.map(el => ({ done: el.dataset.done === "true", ans: el.dataset.ans, mistakes: el.dataset.mistakes || 0 }));
+            const state = items.map(el => ({ done: el.dataset.done === "true", ans: el.dataset.ans, mistakes: el.dataset.mistakes || 0, chosen: el.dataset.chosen || '', tried: el.dataset.tried || '' }));
             
             const subWords = Array.from(document.querySelectorAll('.s-text'));
             const subState = subWords.map(el => el.classList.contains('marked-gen'));
@@ -2719,7 +2825,7 @@ function dismissToastOnInteraction() {
             const textareas = Array.from(document.querySelectorAll('textarea:not(.results-textarea)')).map(ta => ta.value);
             
             const models = Array.from(document.querySelectorAll('.trans-box')).map(b => { const m = b.querySelector('.model-text'); return !!m && !m.hidden; });
-            const data = { items: state, subWords: subState, textareas: textareas, models: models, exMode: exMode, examScore: examScore, answeredItems: answeredItems };
+            const data = { items: state, subWords: subState, textareas: textareas, models: models, exMode: exMode, examScore: examScore, answeredItems: answeredItems, genFalse: evalGenFalse, genShown: evalGenShown, examDone: examFinalized };
             
             // --- NEW TRY/CATCH BLOCK ---
             try {
@@ -2745,7 +2851,9 @@ function dismissToastOnInteraction() {
                 if (data.items && data.items.length !== items.length) { console.warn("Saved progress length does not match. Ignoring."); return; }
                 exMode = data.exMode || 'practise'; setMode(exMode); examScore = data.examScore || 0; answeredItems = data.answeredItems || 0;
                 
+                evalGenFalse = data.genFalse || 0; evalGenShown = data.genShown || 0;
                 data.items.forEach((state, i) => {
+                    if (items[i]) { if (state.chosen) items[i].dataset.chosen = state.chosen; if (state.tried) items[i].dataset.tried = state.tried; }
                     if (items[i] && state.done) {
                         items[i].dataset.ans = state.ans; items[i].dataset.mistakes = state.mistakes; solve(items[i], state.ans, items[i].classList.contains('hover-word') ? 'word' : 'group');
                     } else if (items[i]) { items[i].dataset.mistakes = state.mistakes; }
@@ -5714,6 +5822,7 @@ function generateStudentHTML(words, groups, title, allLabels, imgUrl, notes, lan
         </div>
         ${imgUrl ? `<img src="${escapeHTML(imgUrl)}" class="ex-img" alt="Exercise Image">` : ''}
         
+        <div id="eval-wrap" hidden><button type="button" class="btn eval-btn" id="btn-eval" aria-expanded="false" onclick="toggleEval()"></button><div id="eval-panel" hidden aria-live="polite"></div></div>
         <div class="footer-toolbar">
             <button class="btn" onclick="saveStudentProgress()" id="btn-save-progress">${t.btnSaveProg}</button>
             <button class="btn" onclick="clearStudentProgress()" id="btn-clear-progress">${t.btnClearProg}</button>
