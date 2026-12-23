@@ -919,11 +919,11 @@
                 // Translation plan (shown under a sentence once it is fully analysed)
                 planTitle: '📝 Übersetzungsplan', planIntro: 'Der Plan folgt der lateinischen Reihenfolge. Verschoben (↔) wird nur das Prädikat, wo das Deutsche es verlangt: im Hauptsatz an die zweite Stelle, im Nebensatz ans Ende. Oft klingt eine andere Reihenfolge noch besser.', moved: 'Im Deutschen an eine andere Stelle verschoben',
                 planHint: ' Ein Übersetzungsplan (neben dem Satz oder unter dem Übersetzungsfeld) schlägt Ihnen eine Reihenfolge vor.',
-                uMain: 'Hauptsatz', uPart: (n) => `Teil ${n}`, uSub: 'Nebensatz', uRel: 'Relativsatz', uAci: 'AcI/NcI', uAbl: 'Ablativus absolutus', uPtc: 'Wortgruppe mit Partizip',
+                uMain: 'Hauptsatz', uPart: (n) => `Teil ${n}`, uSub: 'Nebensatz', uRel: 'Relativsatz', uAci: 'AcI/NcI/AcP', uAbl: 'Ablativus absolutus', uPtc: 'Wortgruppe mit Partizip',
                 howMain: 'Im deutschen Hauptsatz steht das Prädikat an zweiter Stelle.',
                 howSub: 'Im deutschen Nebensatz steht das Prädikat am Ende.',
                 howRel: 'Das Relativpronomen bleibt vorne, das Prädikat steht am Ende. Stellen Sie den Relativsatz direkt hinter das Wort, auf das er sich bezieht.',
-                howAci: 'Übersetzen Sie als „dass“-Satz: Der Akkusativ wird Subjekt, der Infinitiv Prädikat (am Ende). Beim NcI hilft „man sagt, dass …“ oder „soll …“.',
+                howAci: 'Übersetzen Sie als „dass“-Satz: Der Akkusativ wird Subjekt, der Infinitiv Prädikat (am Ende). Beim NcI hilft „man sagt, dass …“ oder „soll …“. Einen AcP übersetzen Sie mit Infinitiv oder „wie“: „ich sehe dich kommen“, „ich sehe, wie du kommst“.',
                 howAbl: 'Übersetzen Sie als Nebensatz (nachdem, weil, als …) oder mit einer Präposition (nach, wegen, trotz …).',
                 howPtc: 'Übersetzen Sie als Relativsatz, als Nebensatz oder mit „und“ – achten Sie auf das Zeitverhältnis.',
                 noSubj: 'Subjekt aus der Personalendung (er, sie, es …)', sameSubj: 'gleiches Subjekt wie in Teil 1 (oft genügt „und …“)', toUnit: (n) => `→ ${n}`,
@@ -947,7 +947,7 @@
                 ptAbl: (w) => `Schauen Sie sich die Endungen in <i class="la">${w}</i> an: In welchem Kasus stehen die Wörter, und ist ein Partizip dabei?`,
                 ptPart: (w) => `Hat <i class="la">${w}</i> eine Personalendung oder eine Kasusendung wie ein Adjektiv? Auf welches Substantiv bezieht es sich?`,
                 ptPartG: (w) => `Steckt in <i class="la">${w}</i> ein Partizip? Auf welches Substantiv bezieht es sich?`,
-                ptAci: (w) => `Schauen Sie sich <i class="la">${w}</i> an: Gibt es einen Akkusativ (oder Nominativ) und einen Infinitiv? Von welchem Verb hängt das ab?`,
+                ptAci: (w) => `Schauen Sie sich <i class="la">${w}</i> an: Gibt es einen Akkusativ (oder Nominativ) und einen Infinitiv oder ein Partizip? Von welchem Verb hängt das ab?`,
                 ptClause: (w) => `Schauen Sie sich das erste Wort der Klammer an: <i class="la">${w}</i>. Ist das ein Relativpronomen, eine Subjunktion oder etwas anderes?`,
                 ptLink: (w) => `Was folgt auf <i class="la">${w}</i>: ein Nebensatz mit eigenem Prädikat oder ein gleichrangiger Teil?`,
                 ptOther: (w) => `Lesen Sie <i class="la">${w}</i> noch einmal: Welche Aufgabe hat der Block im Satz?`,
@@ -977,8 +977,9 @@
                     'Nebensatz>Relativsatz': 'Bezieht sich das erste Wort auf ein Wort davor (<i class="la">quī, quae, quod</i> … = der, die, das / welcher)? Dann ist die Einheit ein Relativsatz.',
                     'Konjunktion>Subjunktion': 'Leitet das Wort einen Nebensatz mit eigenem Prädikat ein (<i class="la">cum, ut, nē, sī, quod</i> …)? Dann ist es eine Subjunktion. Eine Konjunktion (<i class="la">et, sed, aut</i> …) verbindet nur gleichrangige Teile.',
                     'Subjunktion>Konjunktion': 'Folgt hier wirklich ein Nebensatz mit eigenem Prädikat? Verbindet das Wort nur gleichrangige Teile (und, aber, oder), ist es eine Konjunktion.',
-                    'Infinitiv>AcI/NcI': 'Hat der Infinitiv hier ein eigenes Subjekt im Akkusativ (oder Nominativ)? Hängt das Ganze von einem Verb des Sagens, Denkens oder Wahrnehmens ab? Dann ist es ein AcI bzw. NcI.',
-                    'AcI/NcI>Infinitiv': 'Hat der Infinitiv hier ein eigenes Subjekt im Akkusativ? Ergänzt er nur ein Verb wie <i class="la">posse, velle, cupere</i> oder <i class="la">audēre</i>, ist es ein einfacher Infinitiv.',
+                    'Infinitiv>AcI/NcI/AcP': 'Hat der Infinitiv hier ein eigenes Subjekt im Akkusativ (oder Nominativ)? Hängt das Ganze von einem Verb des Sagens, Denkens oder Wahrnehmens ab? Dann ist es ein AcI bzw. NcI.',
+                    'Partizip>AcI/NcI/AcP': 'Hängen hier ein Akkusativ und ein Partizip gemeinsam von einem Verb der Wahrnehmung ab (<i class="la">vidēre, audīre</i> …)? Dann bilden sie zusammen einen AcP.',
+                    'AcI/NcI/AcP>Infinitiv': 'Hat der Infinitiv hier ein eigenes Subjekt im Akkusativ? Ergänzt er nur ein Verb wie <i class="la">posse, velle, cupere</i> oder <i class="la">audēre</i>, ist es ein einfacher Infinitiv.',
                     'Prädikat>Infinitiv': 'Hat das Wort eine Personalendung? Endungen wie <i class="la">-re, -rī, -isse</i> gehören zum Infinitiv. Ein Prädikat hat eine Personalendung (<i class="la">-t, -nt, -mus</i> …).',
                     'Infinitiv>Prädikat': 'Achten Sie auf die Endung: <i class="la">-t, -nt, -mus, -tis, -tur</i> … sind Personalendungen. Ein Prädikat hat eine, ein Infinitiv nicht.',
                     'Prädikat>Partizip': 'Ein Partizip hat keine Personalendung, sondern eine Kasusendung wie ein Adjektiv (<i class="la">-ns/-ntis, -tus/-ta/-tum</i> …). Auf welches Substantiv bezieht es sich?',
@@ -1012,7 +1013,7 @@
                     'Präpositionale Bestimmung': ['Achten Sie auf das erste Wort des Blocks: Ist es eine Präposition?', 'Präposition und Substantiv bilden eine präpositionale Bestimmung. Achten Sie auf den Kasus nach der Präposition und wählen Sie eine passende Übersetzung.'],
                     'Adverbiale Bestimmung': ['Hat das Wort eine Kasusendung, oder ist es unveränderlich? Frage: Wann? Wie? Wie sehr?', 'Eine adverbiale Bestimmung gibt einen Umstand an: wann, wie, wie oft, wie sehr.'],
                     'Infinitiv': ['Achten Sie auf die Endung <i class="la">-re, -rī, -isse</i>: Ist das eine Grundform des Verbs?', 'Ein Infinitiv ergänzt oft ein Verb wie <i class="la">posse, velle</i> oder <i class="la">audēre</i>. Übersetzen Sie mit „zu …“, bei Modalverben ohne „zu“.'],
-                    'AcI/NcI': ['Steht hier ein Akkusativ (oder Nominativ) zusammen mit einem Infinitiv, abhängig von einem Verb des Sagens oder Denkens?', 'Einen AcI übersetzen Sie als „dass“-Satz: Der Akkusativ wird Subjekt, der Infinitiv Prädikat. Beim NcI hilft „man sagt, dass …“ oder „soll …“.'],
+                    'AcI/NcI/AcP': ['Steht hier ein Akkusativ (oder Nominativ) zusammen mit einem Infinitiv oder Partizip, abhängig von einem Verb des Sagens, Denkens oder Wahrnehmens?', 'Einen AcI übersetzen Sie als „dass“-Satz: Der Akkusativ wird Subjekt, der Infinitiv Prädikat. Beim NcI hilft „man sagt, dass …“ oder „soll …“. Einen AcP (<i class="la">video te venientem</i>) übersetzen Sie mit „wie“ oder einem Infinitiv: „ich sehe, wie du kommst“, „ich sehe dich kommen“.'],
                     'Partizip': ['Steckt hier ein Partizip, also eine Verbform mit Kasusendung wie ein Adjektiv (<i class="la">-ns/-ntis, -tus/-ta/-tum</i> …)?', 'Ein Partizip: eine Verbform, die sich wie ein Adjektiv auf ein Substantiv bezieht. Übersetzen Sie mit Relativsatz, Nebensatz oder „und“ und achten Sie auf das Zeitverhältnis.'],
                     'Relativsatz': ['Womit beginnt diese Einheit? Ist das ein Relativpronomen (<i class="la">qui, quae, quod</i> …)?', 'Ein Relativsatz: Das Relativpronomen bezieht sich auf ein Wort davor. Bestimmen Sie die Wörter darin nach ihrer Aufgabe innerhalb des Relativsatzes.'],
                     'Nebensatz': ['Steht am Anfang dieser Einheit oder sehr nahe daran eine Subjunktion (<i class="la">cum, ut, quod, dum</i> …) oder ein Fragewort (<i class="la">quis, cūr, ubi</i> …)? Und hat die Einheit ein eigenes Prädikat?', 'Ein Nebensatz hat eine Subjunktion (<i class="la">cum, ut, nē, quod, sī, dum</i> …) oder ein Fragewort (<i class="la">quis, cūr, ubi</i> …) am Anfang oder sehr nahe daran und ein eigenes Prädikat; erwarten Sie es oft am Ende. Bestimmen Sie die Wörter darin nach ihrer Aufgabe innerhalb des Nebensatzes.'],
@@ -1057,11 +1058,11 @@
                 solution: 'Show answer', solutionShown: 'The correct answer is',
                 planTitle: '📝 Translation plan', planIntro: 'The plan follows the Latin word order. Only the verb is moved (↔) where English needs it: right after the subject. Often another order sounds even better.', moved: 'Moved to another position in English',
                 planHint: ' A translation plan (next to the sentence or below the translation box) suggests an order.',
-                uMain: 'Main clause', uPart: (n) => `part ${n}`, uSub: 'Subordinate clause', uRel: 'Relative clause', uAci: 'Acc./Nom. with infinitive', uAbl: 'Ablative absolute', uPtc: 'Phrase with a participle',
+                uMain: 'Main clause', uPart: (n) => `part ${n}`, uSub: 'Subordinate clause', uRel: 'Relative clause', uAci: 'AcI/NcI/AcP', uAbl: 'Ablative absolute', uPtc: 'Phrase with a participle',
                 howMain: 'In English the verb follows the subject.',
                 howSub: 'Start with the subjunction; in English the verb follows the subject here too.',
                 howRel: 'The relative pronoun stays at the front. Put the relative clause right after the word it refers to.',
-                howAci: 'Translate as a “that” clause: the accusative becomes the subject, the infinitive the verb. For the nominative version, “is said to …” often works.',
+                howAci: 'Translate as a “that” clause: the accusative becomes the subject, the infinitive the verb. For the nominative version, “is said to …” often works. Translate an accusative with participle with an -ing form: “I see you coming”.',
                 howAbl: 'Translate as a clause (when, after, because …) or with a preposition (after, because of, despite …).',
                 howPtc: 'Translate as a relative clause, a subordinate clause or with “and” – watch the time relation.',
                 noSubj: 'subject from the personal ending (he, she, it …)', sameSubj: 'same subject as in part 1 (often “and …” is enough)', toUnit: (n) => `→ ${n}`,
@@ -1083,7 +1084,7 @@
                 ptAbl: (w) => `Look at the endings in <i class="la">${w}</i>: which case are the words in, and is there a participle?`,
                 ptPart: (w) => `Does <i class="la">${w}</i> have a personal ending or a case ending like an adjective? Which noun does it refer to?`,
                 ptPartG: (w) => `Is there a participle in <i class="la">${w}</i>? Which noun does it refer to?`,
-                ptAci: (w) => `Look at <i class="la">${w}</i>: is there an accusative (or nominative) and an infinitive? Which verb does it depend on?`,
+                ptAci: (w) => `Look at <i class="la">${w}</i>: is there an accusative (or nominative) and an infinitive or a participle? Which verb does it depend on?`,
                 ptClause: (w) => `Look at the first word of the bracket: <i class="la">${w}</i>. Is it a relative pronoun, a subjunction or something else?`,
                 ptLink: (w) => `What follows <i class="la">${w}</i>: a subordinate clause with a verb of its own, or a part of equal rank?`,
                 ptOther: (w) => `Read <i class="la">${w}</i> again: what job does the block do in the sentence?`,
@@ -1112,8 +1113,9 @@
                     'Nebensatz>Relativsatz': 'Does the first word refer back to a word before it (<i class="la">quī, quae, quod</i> … = who, which, that)? Then the unit is a relative clause.',
                     'Konjunktion>Subjunktion': 'Does the word introduce a subordinate clause with a verb of its own (<i class="la">cum, ut, nē, sī, quod</i> …)? Then it is a subjunction. A conjunction (<i class="la">et, sed, aut</i> …) only joins parts of equal rank.',
                     'Subjunktion>Konjunktion': 'Does a subordinate clause with a verb of its own really follow? If the word only joins parts of equal rank (and, but, or), it is a conjunction.',
-                    'Infinitiv>AcI/NcI': 'Does the infinitive have a subject of its own in the accusative (or nominative)? Does the whole depend on a verb of saying, thinking or perceiving? Then it is an accusative (or nominative) with infinitive.',
-                    'AcI/NcI>Infinitiv': 'Does the infinitive have a subject of its own in the accusative? If it only completes a verb such as <i class="la">posse, velle, cupere</i> or <i class="la">audēre</i>, it is a simple infinitive.',
+                    'Infinitiv>AcI/NcI/AcP': 'Does the infinitive have a subject of its own in the accusative (or nominative)? Does the whole depend on a verb of saying, thinking or perceiving? Then it is an accusative (or nominative) with infinitive.',
+                    'Partizip>AcI/NcI/AcP': 'Do an accusative and a participle here depend together on a verb of perceiving (<i class="la">vidēre, audīre</i> …)? Then together they form an accusative with participle (AcP).',
+                    'AcI/NcI/AcP>Infinitiv': 'Does the infinitive have a subject of its own in the accusative? If it only completes a verb such as <i class="la">posse, velle, cupere</i> or <i class="la">audēre</i>, it is a simple infinitive.',
                     'Prädikat>Infinitiv': 'Does the word have a personal ending? Endings such as <i class="la">-re, -rī, -isse</i> belong to the infinitive. A verb has a personal ending (<i class="la">-t, -nt, -mus</i> …).',
                     'Infinitiv>Prädikat': 'Look at the ending: <i class="la">-t, -nt, -mus, -tis, -tur</i> … are personal endings. A verb has one, an infinitive does not.',
                     'Prädikat>Partizip': 'A participle has no personal ending but a case ending like an adjective (<i class="la">-ns/-ntis, -tus/-ta/-tum</i> …). Which noun does it refer to?',
@@ -1146,7 +1148,7 @@
                     'Prepositional phrase': ['Look at the first word of the block: is it a preposition?', 'A preposition and its noun form a prepositional phrase. Check the case after the preposition and choose a fitting translation.'],
                     'Adverb': ['Does the word have a case ending, or does it never change? Ask: when? how? how much?', 'An adverb states a circumstance: when, how, how often, how much.'],
                     'Infinitive': ['Look at the ending <i class="la">-re, -rī, -isse</i>: is this the basic form of a verb?', 'An infinitive often completes a verb such as <i class="la">posse, velle</i> or <i class="la">audēre</i>. Translate with “to …”, after modal verbs without “to”.'],
-                    'Accusative/Nominative with infinitive': ['Is there an accusative (or nominative) together with an infinitive, depending on a verb of saying or thinking?', 'Translate an accusative with infinitive as a “that” clause: the accusative becomes the subject, the infinitive the verb. For the nominative version, “is said to …” often works.'],
+                    'AcI/NcI/AcP': ['Is there an accusative (or nominative) together with an infinitive or a participle, depending on a verb of saying, thinking or perceiving?', 'Translate an accusative with infinitive as a “that” clause: the accusative becomes the subject, the infinitive the verb. For the nominative version, “is said to …” often works. An accusative with participle (<i class="la">video te venientem</i>) is translated with an -ing form: “I see you coming”.'],
                     'Participle': ['Is there a participle here, i.e. a verb form with a case ending like an adjective (<i class="la">-ns/-ntis, -tus/-ta/-tum</i> …)?', 'A participle: a verb form that refers to a noun like an adjective. Translate with a participle, a relative clause, a subordinate clause or “and”, and watch the time relation.'],
                     'Relative clause': ['What does this unit begin with? Is it a relative pronoun (<i class="la">qui, quae, quod</i> …)?', 'A relative clause: the relative pronoun refers to a word before it. Analyse the words inside according to their job within the relative clause.'],
                     'Subordinate clause': ['Is there a subjunction (<i class="la">cum, ut, quod, dum</i> …) or a question word (<i class="la">quis, cūr, ubi</i> …) at the beginning of this unit or very close to it? And does the unit have a verb of its own?', 'A subordinate clause always has a subjunction (<i class="la">cum, ut, nē, quod, sī, dum</i> …) or a question word (<i class="la">quis, cūr, ubi</i> …) at or very close to its beginning and a verb of its own; expect it, often at the end. Analyse the words inside according to their job within the clause.'],
@@ -1499,7 +1501,7 @@
         // Text -> HTML (element content or a double-quoted attribute). Whatever comes from the exercise - words, labels, the
         // teacher's hints and explanations, colours, link ids - goes through this before it is written with innerHTML.
         function planEsc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-        const PLAN_CONSTRUCT = { 'Nebensatz': 'sub', 'Relativsatz': 'rel', 'AcI/NcI': 'aci', 'Ablativus absolutus': 'abl', 'Partizip': 'ptc', 'Partizipialkonstruktion': 'ptc' };
+        const PLAN_CONSTRUCT = { 'Nebensatz': 'sub', 'Relativsatz': 'rel', 'AcI/NcI/AcP': 'aci', 'Ablativus absolutus': 'abl', 'Partizip': 'ptc', 'Partizipialkonstruktion': 'ptc' };
         // A bracket labelled with its job in the sentence (e.g. Subjekt) that holds a participle of its own becomes a unit of its own in the plan.
         const planHasPtc = (g) => Array.from(g.querySelectorAll('.hover-word')).some(w => gCanon(w.dataset.ans) === 'Partizip' && w.parentElement.closest('.s-group') === g);
         function planUnits(sent) {
@@ -1584,7 +1586,7 @@
             const a = gCanon(g.label); const col = planEsc(String(colors[g.label] || colors[gDisp(g.label)] || '#d6cfc2').replace(/;/g, ''));
             let extra = '';
             if (g.ref) extra = ` <span class="tp-ref">${t.toUnit(g.ref.idx)}</span>`;
-            else if (a === 'AcI/NcI') extra = ` <span class="tp-ref">→ ${t.asDass}</span>`;
+            else if (a === 'AcI/NcI/AcP') extra = ` <span class="tp-ref">→ ${t.asDass}</span>`;
             else if (a === 'Ablativus absolutus') extra = ` <span class="tp-ref">→ ${t.asClause}</span>`;
             const mv = g.moved && t.moved ? ` <span class="tp-moved" title="${t.moved}">↔</span>` : '';
             return `${conj(g.pre)}<span class="tp-item${g.moved ? ' tp-mv' : ''}" style="border-left-color:${col}"><span class="tp-w">${planEsc(g.text)}</span> <span class="tp-l">${planEsc(gDisp(g.label))}</span>${extra}${mv}</span>${g.post ? ' ' + conj(g.post) : ''}`;
@@ -1695,7 +1697,7 @@
         // ---- Reading from left to right: what is still open? ----
         // Every clause (the sentence, or a bracket labelled as subordinate/relative clause) that has begun and whose verb
         // has not come yet is "open"; the subject, objects etc. already found in it are what makes the reader expect it.
-        const EXPECT_REASONS = ['Subjekt', 'Akkusativobjekt', 'Dativobjekt', 'Genitivobjekt', 'Infinitiv', 'Prädikativum', 'AcI/NcI'];
+        const EXPECT_REASONS = ['Subjekt', 'Akkusativobjekt', 'Dativobjekt', 'Genitivobjekt', 'Infinitiv', 'Prädikativum', 'AcI/NcI/AcP'];
         function gCanon(l) { return (labelMap.de || {})[l] || l; }
         function gDisp(l) { return (labelMap[currentLang] || {})[l] || l; }
         function gIsClause(g) { return !!g && ['Nebensatz', 'Relativsatz'].includes(gCanon(g.dataset.ans)); }
@@ -1798,7 +1800,7 @@
             if (a === 'Adverbiale Bestimmung') return t.ptAdv(last);
             if (a === 'Ablativus absolutus') return t.ptAbl(all);
             if (a === 'Partizip') return isG ? t.ptPartG(all) : t.ptPart(all);
-            if (a === 'AcI/NcI') return t.ptAci(all);
+            if (a === 'AcI/NcI/AcP') return t.ptAci(all);
             if (a === 'Relativsatz' || a === 'Nebensatz') return t.ptClause(first);
             if (a === 'Konjunktion' || a === 'Subjunktion') return t.ptLink(first);
             return t.ptOther(all);
@@ -1810,7 +1812,7 @@
             'Genitivobjekt': ['Dativobjekt', 'Ablativ'], 'Ablativ': ['Dativobjekt', 'Präpositionale Bestimmung', 'Ablativus absolutus', 'Adverbiale Bestimmung'],
             'Ablativus absolutus': ['Ablativ', 'Partizip'], 'Prädikativum': ['Subjekt', 'Akkusativobjekt', 'Partizip'],
             'Präpositionale Bestimmung': ['Ablativ', 'Adverbiale Bestimmung'], 'Adverbiale Bestimmung': ['Ablativ', 'Präpositionale Bestimmung'],
-            'Infinitiv': ['AcI/NcI', 'Prädikat'], 'AcI/NcI': ['Infinitiv', 'Akkusativobjekt'], 'Partizip': ['Prädikativum', 'Prädikat'],
+            'Infinitiv': ['AcI/NcI/AcP', 'Prädikat'], 'AcI/NcI/AcP': ['Infinitiv', 'Akkusativobjekt', 'Partizip'], 'Partizip': ['Prädikativum', 'Prädikat'],
             'Relativsatz': ['Nebensatz'], 'Nebensatz': ['Relativsatz'], 'Konjunktion': ['Subjunktion'], 'Subjunktion': ['Konjunktion'],
             'Vokativ': ['Subjekt'], 'Sonstiges': ['Adverbiale Bestimmung', 'Konjunktion']
         };
@@ -2759,6 +2761,7 @@ const CONFIG = {
     MAIN_CLAUSE_EN: 'Main clause',
     MAIN_CLAUSE_DE: 'Hauptsatz',
     SENTENCE_ENDERS: ['.', '!', '?', '·'],
+    BLOCK_ENDERS: ['.', '!', '?', '·', ';'], // punctuation a block never runs across (a comma can be part of a block)
     NEUTRAL_COLOR: '#e5e7eb', // grey given to a label whose colour was taken by another label
     // Ten colours that stay clearly distinct for normal vision and for protanopia, deuteranopia and tritanopia
     // (simulated, ΔE2000 >= 9 between any two, and against the grey above). Ordered so that the first functions keep
@@ -3797,7 +3800,7 @@ function computeMergeJoins() {
         let n = i + 1; while (n < W.length && W[n].f === P) n++;
         if (n >= W.length) continue;
         const pv = W[i - 1], nx = W[n];
-        const endsSentence = W[i].b !== -1 && CONFIG.SENTENCE_ENDERS.some(c => (W[i].w || '').includes(c));
+        const endsSentence = W[i].b !== -1 && CONFIG.BLOCK_ENDERS.some(c => (W[i].w || '').includes(c));
         if (!endsSentence && f[i - 1] !== P && f[i - 1] !== other && f[i - 1] === nx.f && !pv.isSplit && grp[i - 1] === grp[n] && pv.b === 0) { f[i] = f[i - 1]; grp[i] = grp[i - 1]; }
     }
     return W.map((t, i) => {
@@ -4806,6 +4809,7 @@ function resolveGroupLabel(typed) {
     const abbr = cands.filter(c => norm((CONFIG.ABBREVIATIONS[lang] || {})[c]) === t); if (abbr.length === 1) return { label: abbr[0] };
     const pre = cands.filter(c => c.toLowerCase().startsWith(t)); if (pre.length === 1) return { label: pre[0] };
     if (pre.length > 1) return { matches: pre };
+    const part = cands.filter(c => c.toLowerCase().split('/').slice(1).some(x => x.startsWith(t))); if (part.length === 1) return { label: part[0] }; // e.g. "acp", "nci"
     return { none: true };
 }
 
@@ -4982,7 +4986,7 @@ function importAI(raw) {
         rawGroups.forEach(g => { 
             let norm = normalizeLabel(g.label);
             // Groups may use either the current level's word labels or the fixed, level-independent
-            // clause labels (Nebensatz, Relativsatz, AcI/NcI, Ablativus
+            // clause labels (Nebensatz, Relativsatz, AcI/NcI/AcP, Ablativus
             // absolutus) - so a correctly-labelled clause never gets silently downgraded to "Sonstiges"
             // just because the exercise is set to Beginner/Anfänger.
             g.label = (AppState.functions.includes(norm) || CONFIG.GROUP_LABELS[AppState.lang].includes(norm)) ? norm : AppState.getOtherLabel();
@@ -5204,7 +5208,7 @@ function ptcMigrate(data) {
     ['customColors', 'cols'].forEach(k => { const c = data[k]; if (c && typeof c === 'object') Object.keys(ren).forEach(o => { if (c[o] && !c[ren[o]]) c[ren[o]] = c[o]; }); });
     (data.words || data.tokens || []).forEach(w => { if (w) { if (w.f) w.f = fix(w.f); if (w.func) w.func = fix(w.func); } });
     (data.groups || []).forEach(g => { if (g && g.label) g.label = fix(g.label); });
-    // older names of the project's own language (German: AcI → AcI/NcI, Adverb → Adverbiale Bestimmung, Verb → Prädikat)
+    // older names of the project's own language (German: AcI → AcI/NcI/AcP, Adverb → Adverbiale Bestimmung, Verb → Prädikat)
     const legacy = (LatinLabels.LEGACY || {})[data.lang === 'en' ? 'en' : 'de'] || {};
     const lfix = (l) => legacy[l] || l;
     ['customFunctions', 'funcs'].forEach(k => { if (Array.isArray(data[k])) data[k] = [...new Set(data[k].map(lfix))]; });
@@ -5297,7 +5301,7 @@ function exportToStudent(preview) {
             while(nextIdx < tempTokens.length && tempTokens[nextIdx].f === CONFIG.PUNCT) { nextIdx++; }
             if(nextIdx < tempTokens.length) {
                 let next = tempTokens[nextIdx];
-                const endsSentence = curr.b !== -1 && CONFIG.SENTENCE_ENDERS.some(c => (curr.w || '').includes(c)); // never join across the end of a sentence
+                const endsSentence = curr.b !== -1 && CONFIG.BLOCK_ENDERS.some(c => (curr.w || '').includes(c)); // never join across the end of a sentence or a semicolon
                 if(!endsSentence && prev.f !== CONFIG.PUNCT && prev.f !== AppState.getOtherLabel() && prev.f === next.f && !prev.isSplit && prev.activeGroups === next.activeGroups && prev.b === 0) {
                     curr.f = prev.f; curr.activeGroups = prev.activeGroups;
                 }
