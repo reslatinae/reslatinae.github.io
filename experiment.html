@@ -107,7 +107,16 @@
         .punct-span.m-punct { padding-left: 0; padding-right: 4px; }
         .tag-word.m-cont:not(.attr-underline)::after { content: none; }
         .tag-word.m-head::after, .tag-word.m-label::after { left: var(--lbl-left, 50%); }
-        #tagging-area .tag-word::after { pointer-events: auto; cursor: pointer; } /* clicking the label changes the whole block */
+        #tagging-area .tag-word.m-head:not(.m-genhead)::after, #tagging-area .tag-word.m-label::after, #tagging-area .tag-word:not(.m-open):not(.m-cont):not(.attr-underline)::after { pointer-events: auto; cursor: pointer; } /* clicking the label opens the block picker */
+        #tagging-area .tag-word.lbl-hover::after { outline: 2px solid #1d1914; outline-offset: 1px; }
+        #block-picker { position: fixed; z-index: 1600; background: #fff; border: 1px solid #efeae1; border-radius: 8px; padding: 10px; box-shadow: 0 10px 25px -5px rgba(0,0,0,.18); max-width: 420px; }
+        #block-picker[hidden] { display: none; }
+        #block-picker .bp-title { font-size: .75rem; font-weight: 700; color: #4d4539; margin-bottom: 8px; }
+        #block-picker .bp-list { display: flex; flex-wrap: wrap; gap: 5px; }
+        #block-picker button { padding: 4px 9px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; font-size: .8rem; font-weight: 500; color: #1d1914; }
+        #block-picker button.bp-cur { border-color: #1d1914; font-weight: 700; }
+        #block-picker button:hover, #block-picker button:focus-visible { border-color: #1d1914; outline: none; }
+        body.high-contrast #block-picker { background: #1e1e1e; border-color: #555; } body.high-contrast #block-picker .bp-title { color: #eee; }
         .tag-word.m-cont.m-label:not(.attr-underline)::after { content: attr(data-short); }
         .tag-word.m-head.m-genhead::after { content: 'GEN'; }
         .tag-word.m-cont.attr-underline::after { content: 'GEN'; }
@@ -2832,7 +2841,7 @@ const CONFIG = {
             aiErrOther: "OpenAI error: ",
             aiCoverageWarn: "The AI's answer does not match the text word for word.", aiMissingWords: "Missing from the answer: ", aiExtraWords: "Not in the text: ", aiCoverageAsk: "Import anyway? (Cancel to try again.)",
             phWordErrorHint: "E.g. Check the case ending...", phGroupErrorHint: "E.g. Think about what introduces this clause...",
-            colorBtn: "Change colour", colorTitle: "Colour for:", colorInUse: "Used by {label} (it will turn grey)", colorReset: "↺ Default colour", hideLbl: "🚫 Hide from students", showLbl: "👁 Show to students again", hideUsed: "Still used {n}. Change to:", hideOnce: "once", hideTimes: "{n} times", hideMove: "Change and hide", hiddenTip: "Hidden from students – click to show it again"
+            colorBtn: "Change colour", blockPick: "Change whole block to:", colorTitle: "Colour for:", colorInUse: "Used by {label} (it will turn grey)", colorReset: "↺ Default colour", hideLbl: "🚫 Hide from students", showLbl: "👁 Show to students again", hideUsed: "Still used {n}. Change to:", hideOnce: "once", hideTimes: "{n} times", hideMove: "Change and hide", hiddenTip: "Hidden from students – click to show it again"
         },
         de: {
             heading: "Syntax-Studio Latein", instrH3: "Schritt 1: Einrichtung",
@@ -2883,7 +2892,7 @@ const CONFIG = {
             aiErrOther: "OpenAI-Fehler: ",
             aiCoverageWarn: "Die Antwort der KI stimmt nicht Wort für Wort mit dem Text überein.", aiMissingWords: "In der Antwort fehlt: ", aiExtraWords: "Nicht im Text: ", aiCoverageAsk: "Trotzdem importieren? (Abbrechen, um es erneut zu versuchen.)",
             phWordErrorHint: "Z.B. Achten Sie auf die Kasusendung...", phGroupErrorHint: "Z.B. Überlegen Sie, was diesen Satz einleitet...",
-            colorBtn: "Farbe ändern", colorTitle: "Farbe für:", colorInUse: "Belegt von {label} (wird dann grau)", colorReset: "↺ Standardfarbe", hideLbl: "🚫 Für Studierende ausblenden", showLbl: "👁 Für Studierende wieder einblenden", hideUsed: "Wird noch {n} verwendet. Umstellen auf:", hideOnce: "einmal", hideTimes: "{n}-mal", hideMove: "Umstellen und ausblenden", hiddenTip: "Für Studierende ausgeblendet – zum Einblenden anklicken"
+            colorBtn: "Farbe ändern", blockPick: "Ganzen Block ändern zu:", colorTitle: "Farbe für:", colorInUse: "Belegt von {label} (wird dann grau)", colorReset: "↺ Standardfarbe", hideLbl: "🚫 Für Studierende ausblenden", showLbl: "👁 Für Studierende wieder einblenden", hideUsed: "Wird noch {n} verwendet. Umstellen auf:", hideOnce: "einmal", hideTimes: "{n}-mal", hideMove: "Umstellen und ausblenden", hiddenTip: "Für Studierende ausgeblendet – zum Einblenden anklicken"
         }
     }
 };
@@ -4367,15 +4376,23 @@ function initEventListeners() {
         const el = e.target.closest('.tag-word, .punct-span');
         if (!el) return;
         if (el.clickTimer) clearTimeout(el.clickTimer);
-        // a click on the function label under a block (below the word itself) changes the whole block
-        const onLabel = el.classList.contains('tag-word') && e.clientY > el.getBoundingClientRect().bottom + 2
-            && ((el.classList.contains('m-head') && !el.classList.contains('m-genhead')) || el.classList.contains('m-label'));
-        el.clickTimer = setTimeout(() => { handleWordClick(el, onLabel); el.clickTimer = null; }, 350);
+        // a click on the function label under a block opens a menu to change the whole block (at once, no waiting)
+        if (AppState.mode === MODES.TAGGING && isOnBlockLabel(el, e)) { openBlockPicker(el, e); return; }
+        el.clickTimer = setTimeout(() => { handleWordClick(el); el.clickTimer = null; }, 350);
     });
+
+    taggingArea.addEventListener('mousemove', (e) => {
+        const el = e.target.closest && e.target.closest('.tag-word');
+        const on = el && AppState.mode === MODES.TAGGING && isOnBlockLabel(el, e);
+        document.querySelectorAll('#tagging-area .lbl-hover').forEach(x => { if (x !== el || !on) x.classList.remove('lbl-hover'); });
+        if (on) el.classList.add('lbl-hover');
+    });
+    taggingArea.addEventListener('mouseleave', () => document.querySelectorAll('#tagging-area .lbl-hover').forEach(x => x.classList.remove('lbl-hover')));
 
     taggingArea.addEventListener('dblclick', (e) => {
         const el = e.target.closest('.tag-word, .punct-span');
         if (!el) return;
+        if (AppState.mode === MODES.TAGGING && isOnBlockLabel(el, e)) return;
         if (el.clickTimer) { clearTimeout(el.clickTimer); el.clickTimer = null; }
         handleWordDoubleClick(el, e);
     });
@@ -4535,6 +4552,8 @@ function initEventListeners() {
                     AppState.groups[hgi].label = matchedLabel;
                     updateGroupUI();
                     StorageManager.triggerAutoSave();
+                } else if (hw && hw.classList.contains('lbl-hover')) {
+                    setBlockFunction(parseInt(hw.dataset.idx), matchedLabel); // pointer on the block label: whole block
                 } else if (hw && !hw.classList.contains('punct-span')) {
                     handleWordClick(hw, false);
                 }
@@ -4583,6 +4602,54 @@ function handleBoundaryDrop(gIndex, type, targetIdx) {
 }
 
 // all tokens of the block a token belongs to (same rules as the student page)
+// is the pointer on the function label shown under this word (not on the word, not on a GEN label)?
+function isOnBlockLabel(el, e) {
+    if (!el.classList.contains('tag-word')) return false;
+    const showsFunc = (el.classList.contains('m-head') && !el.classList.contains('m-genhead')) || el.classList.contains('m-label')
+        || (!el.classList.contains('m-open') && !el.classList.contains('m-cont') && !el.classList.contains('attr-underline'));
+    if (!showsFunc) return false;
+    const r = el.getBoundingClientRect();
+    const top = parseFloat(getComputedStyle(el, '::after').top);
+    return e.clientY >= r.top + (isNaN(top) ? r.height : top) - 2;
+}
+
+function closeBlockPicker() { const bp = document.getElementById('block-picker'); if (bp) bp.hidden = true; }
+
+function setBlockFunction(idx, f) {
+    const ix = blockIndicesOf(idx).filter(i => AppState.words[i].f !== CONFIG.PUNCT);
+    if (!ix.some(i => AppState.words[i].f !== f)) return;
+    AppState.saveToHistory();
+    ix.forEach(i => { AppState.words[i].f = f; });
+    AppState.activeFunc = f;
+    renderEditor(); renderPalette(); StorageManager.debouncedAutoSave();
+}
+
+function openBlockPicker(el, e) {
+    let bp = document.getElementById('block-picker');
+    if (!bp) {
+        bp = document.createElement('div'); bp.id = 'block-picker'; bp.setAttribute('role', 'dialog'); bp.hidden = true;
+        document.body.appendChild(bp);
+        document.addEventListener('mousedown', ev => { if (!bp.hidden && !bp.contains(ev.target)) closeBlockPicker(); }, true);
+        document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !bp.hidden) { ev.preventDefault(); ev.stopPropagation(); closeBlockPicker(); } }, true);
+        window.addEventListener('scroll', closeBlockPicker, true);
+    }
+    const idx = parseInt(el.dataset.idx), cur = AppState.words[idx].f, txt = CONFIG.LANG_TEXT[AppState.lang];
+    bp.innerHTML = `<div class="bp-title">${escapeHTML(txt.blockPick)}</div><div class="bp-list"></div>`;
+    const list = bp.querySelector('.bp-list');
+    visibleFunctions().forEach(f => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = f;
+        b.style.backgroundColor = AppState.colors[f]; if (f === cur) b.className = 'bp-cur';
+        b.addEventListener('click', ev => { ev.stopPropagation(); closeBlockPicker(); setBlockFunction(idx, f); });
+        list.appendChild(b);
+    });
+    bp.hidden = false;
+    const w = bp.offsetWidth, h = bp.offsetHeight;
+    let x = Math.min(e.clientX - 20, window.innerWidth - w - 8), y = e.clientY + 14;
+    if (y + h > window.innerHeight - 8) y = Math.max(8, e.clientY - h - 14);
+    bp.style.left = Math.max(8, x) + 'px'; bp.style.top = y + 'px';
+    const c = list.querySelector('.bp-cur') || list.firstChild; if (c) c.focus();
+}
+
 function blockIndicesOf(idx) {
     const j = computeMergeJoins(); let a = idx, b = idx;
     while (a > 0 && j[a]) a--;
@@ -4590,7 +4657,7 @@ function blockIndicesOf(idx) {
     const out = []; for (let i = a; i <= b; i++) out.push(i); return out;
 }
 
-function handleWordClick(el, onLabel) {
+function handleWordClick(el) {
     const domIdx = parseInt(el.dataset.idx);
 
    if (AppState.mode === MODES.LINEBREAK) {
@@ -4626,14 +4693,6 @@ function handleWordClick(el, onLabel) {
     }
     else if (AppState.mode === MODES.LINK) {
         linkWordClick(domIdx, el);
-    }
-    else if (onLabel && AppState.mode === MODES.TAGGING) {
-        const ix = blockIndicesOf(domIdx).filter(i => AppState.words[i].f !== CONFIG.PUNCT);
-        if (ix.some(i => AppState.words[i].f !== AppState.activeFunc)) {
-            AppState.saveToHistory();
-            ix.forEach(i => { AppState.words[i].f = AppState.activeFunc; });
-            renderEditor(); StorageManager.debouncedAutoSave();
-        }
     }
     else { 
         if (AppState.words[domIdx].f !== AppState.activeFunc) {
