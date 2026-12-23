@@ -1232,7 +1232,7 @@
                 tip: 'Tipp: ',
                 gen: (m, f) => `<strong>Genitivattribute</strong>: ${[m ? (m === 1 ? 'eines übersehen' : m + ' übersehen') : '', f ? (f === 1 ? 'ein Wort fälschlich markiert' : f + ' Wörter fälschlich markiert') : ''].filter(Boolean).join(', ')}.`,
                 genTip: 'Fragen Sie bei jedem Substantiv „wessen?“: Hängt ein Wort im Genitiv von ihm ab (<i class="la">domus patris</i> – das Haus des Vaters), ist es ein Genitivattribut. Ein Genitiv, der von einem Verb oder Adjektiv abhängt, ist dagegen keines.',
-                practise: 'So können Sie das üben: Suchen Sie in Ihrem nächsten Text zuerst gezielt nach diesen Stellen, bevor Sie den Rest bestimmen.',
+                practise: 'So können Sie das üben: Gehen Sie beim nächsten Text wie gewohnt Block für Block von links nach rechts vor. Wenn Sie dabei auf einen Block stossen, der eine dieser Funktionen haben könnte, halten Sie kurz inne und prüfen Endung und Bezug, bevor Sie sich entscheiden.', guided: ' Der geführte Modus begleitet Sie dabei mit Hinweisen Schritt für Schritt.',
                 tipGeneric: 'Fragen Sie sich bei jedem Block: Welche Aufgabe hat er im Satz, und woran erkenne ich das an der Form?'
             },
             en: {
@@ -1247,7 +1247,7 @@
                 tip: 'Tip: ',
                 gen: (m, f) => `<strong>Genitive attributes</strong>: ${[m ? (m === 1 ? 'one missed' : m + ' missed') : '', f ? (f === 1 ? 'one word marked wrongly' : f + ' words marked wrongly') : ''].filter(Boolean).join(', ')}.`,
                 genTip: 'Ask “whose?” for every noun: if a word in the genitive depends on it (<i class="la">domus patris</i> – the father’s house), it is a genitive attribute. A genitive that depends on a verb or an adjective is not one.',
-                practise: 'A good way to practise: in your next text, look for these places first, before you analyse the rest.',
+                practise: 'A good way to practise: in your next text, work block by block from left to right as usual. Whenever you reach a block that could have one of these functions, pause briefly and check its ending and what it refers to before you decide.', guided: ' Guided mode supports you with hints step by step.',
                 tipGeneric: 'Ask yourself for every block: what job does it do in the sentence, and how does its form show that?'
             }
         };
@@ -1298,7 +1298,7 @@
                 const tip = mix || (gFn(gDisp(a.k)) || gFn(a.k) || [])[0] || T.tipGeneric;
                 h += `<div class="ev-area">${T.area(gDisp(a.k), s0.err, s0.tot)}${top ? T.conf(gDisp(top)) : ''}<div class="ev-tip">${T.tip}${tip}</div></div>`;
             });
-            return h + `<p style="margin-top:12px">${T.practise}</p>`;
+            return h + `<p style="margin-top:12px">${T.practise}${exMode !== 'guided' && document.getElementById('btn-guided') ? T.guided : ''}</p>`;
         }
         function toggleEval() {
             const panel = document.getElementById('eval-panel'), btn = document.getElementById('btn-eval');
