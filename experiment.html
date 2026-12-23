@@ -107,6 +107,7 @@
         .punct-span.m-punct { padding-left: 0; padding-right: 4px; }
         .tag-word.m-cont:not(.attr-underline)::after { content: none; }
         .tag-word.m-head::after, .tag-word.m-label::after { left: var(--lbl-left, 50%); }
+        #tagging-area .tag-word::after { pointer-events: auto; cursor: pointer; } /* clicking the label changes the whole block */
         .tag-word.m-cont.m-label:not(.attr-underline)::after { content: attr(data-short); }
         .tag-word.m-head.m-genhead::after { content: 'GEN'; }
         .tag-word.m-cont.attr-underline::after { content: 'GEN'; }
@@ -4366,7 +4367,10 @@ function initEventListeners() {
         const el = e.target.closest('.tag-word, .punct-span');
         if (!el) return;
         if (el.clickTimer) clearTimeout(el.clickTimer);
-        el.clickTimer = setTimeout(() => { handleWordClick(el); el.clickTimer = null; }, 350);
+        // a click on the function label under a block (below the word itself) changes the whole block
+        const onLabel = el.classList.contains('tag-word') && e.clientY > el.getBoundingClientRect().bottom + 2
+            && ((el.classList.contains('m-head') && !el.classList.contains('m-genhead')) || el.classList.contains('m-label'));
+        el.clickTimer = setTimeout(() => { handleWordClick(el, onLabel); el.clickTimer = null; }, 350);
     });
 
     taggingArea.addEventListener('dblclick', (e) => {
@@ -4578,7 +4582,15 @@ function handleBoundaryDrop(gIndex, type, targetIdx) {
     StorageManager.triggerAutoSave();
 }
 
-function handleWordClick(el) {
+// all tokens of the block a token belongs to (same rules as the student page)
+function blockIndicesOf(idx) {
+    const j = computeMergeJoins(); let a = idx, b = idx;
+    while (a > 0 && j[a]) a--;
+    while (b + 1 < j.length && j[b + 1]) b++;
+    const out = []; for (let i = a; i <= b; i++) out.push(i); return out;
+}
+
+function handleWordClick(el, onLabel) {
     const domIdx = parseInt(el.dataset.idx);
 
    if (AppState.mode === MODES.LINEBREAK) {
@@ -4614,6 +4626,14 @@ function handleWordClick(el) {
     }
     else if (AppState.mode === MODES.LINK) {
         linkWordClick(domIdx, el);
+    }
+    else if (onLabel && AppState.mode === MODES.TAGGING) {
+        const ix = blockIndicesOf(domIdx).filter(i => AppState.words[i].f !== CONFIG.PUNCT);
+        if (ix.some(i => AppState.words[i].f !== AppState.activeFunc)) {
+            AppState.saveToHistory();
+            ix.forEach(i => { AppState.words[i].f = AppState.activeFunc; });
+            renderEditor(); StorageManager.debouncedAutoSave();
+        }
     }
     else { 
         if (AppState.words[domIdx].f !== AppState.activeFunc) {
