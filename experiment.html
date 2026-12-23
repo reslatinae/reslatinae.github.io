@@ -4594,6 +4594,10 @@ function handleBoundaryDrop(gIndex, type, targetIdx) {
         }
     }
 
+    // snap to whole blocks: a dragged start goes to the block's first word, a dragged end to its last
+    const j = joinsWithoutGroup(gIndex), W = AppState.words;
+    if (type === 'start') { while (targetIdx > 0 && j[targetIdx]) targetIdx--; }
+    else { while (targetIdx + 1 < W.length && j[targetIdx + 1]) targetIdx++; while (targetIdx > 0 && isPunctAt(targetIdx)) targetIdx--; }
     AppState.saveToHistory();
     if (type === 'start') { g.start = Math.min(targetIdx, g.end); } 
     else { g.end = Math.max(targetIdx, g.start); }
@@ -4969,26 +4973,47 @@ function removeGroup(index) {
     pruneUnusedLabel(oldLabel);
 }
 
+// Bracket arrows move over whole blocks: adjacent words with the same function always stay together.
+// Blocks are worked out as if this bracket were not there, so the bracket itself never splits one.
+function joinsWithoutGroup(gi) {
+    const all = AppState.groups; AppState.groups = all.filter((_, k) => k !== gi);
+    try { return computeMergeJoins(); } finally { AppState.groups = all; }
+}
+function isPunctAt(i) { const w = AppState.words[i]; return !w || w.f === CONFIG.PUNCT; }
+
 function adjustGroupStart(groupIndex, delta) {
-    let g = AppState.groups[groupIndex]; let newStart = g.start + delta;
-    while(newStart >= 0 && newStart <= g.end) {
-        if (AppState.words[newStart] && AppState.words[newStart].f !== CONFIG.PUNCT) break;
-        newStart += delta;
+    const g = AppState.groups[groupIndex]; if (!g) return;
+    const j = joinsWithoutGroup(groupIndex), W = AppState.words;
+    let n;
+    if (delta < 0) {
+        n = g.start - 1; while (n >= 0 && isPunctAt(n)) n--;
+        if (n < 0) return;
+        while (n > 0 && j[n]) n--;                                    // to the first word of that block
+    } else {
+        n = g.start; while (n + 1 < W.length && j[n + 1]) n++;        // past the block the bracket starts in
+        n++; while (n <= g.end && isPunctAt(n)) n++;
+        if (n > g.end) return;
     }
-    if (newStart >= 0 && newStart <= g.end && AppState.words[newStart] && AppState.words[newStart].f !== CONFIG.PUNCT) {
-        AppState.saveToHistory(); g.start = newStart; updateGroupUI(); StorageManager.triggerAutoSave();
-    }
+    if (n === g.start) return;
+    AppState.saveToHistory(); g.start = n; updateGroupUI(); StorageManager.triggerAutoSave();
 }
 
 function adjustGroupEnd(groupIndex, delta) {
-    let g = AppState.groups[groupIndex]; let newEnd = g.end + delta; const maxIdx = AppState.words.length - 1;
-    while(newEnd >= g.start && newEnd <= maxIdx) {
-        if (AppState.words[newEnd] && AppState.words[newEnd].f !== CONFIG.PUNCT) break;
-        newEnd += delta;
+    const g = AppState.groups[groupIndex]; if (!g) return;
+    const j = joinsWithoutGroup(groupIndex), W = AppState.words, maxIdx = W.length - 1;
+    let n;
+    if (delta > 0) {
+        n = g.end + 1; while (n <= maxIdx && isPunctAt(n)) n++;
+        if (n > maxIdx) return;
+        while (n < maxIdx && j[n + 1]) n++;                           // to the last word of that block
+        while (n > g.end && isPunctAt(n)) n--;
+    } else {
+        n = g.end; while (n > 0 && j[n]) n--;                         // before the block the bracket ends in
+        n--; while (n >= g.start && isPunctAt(n)) n--;
+        if (n < g.start) return;
     }
-    if (newEnd >= g.start && newEnd <= maxIdx && AppState.words[newEnd] && AppState.words[newEnd].f !== CONFIG.PUNCT) {
-        AppState.saveToHistory(); g.end = newEnd; updateGroupUI(); StorageManager.triggerAutoSave();
-    }
+    if (n === g.end) return;
+    AppState.saveToHistory(); g.end = n; updateGroupUI(); StorageManager.triggerAutoSave();
 }
 
 function addCustomLabel() {
