@@ -4601,7 +4601,16 @@ function handleWordClick(el) {
         }
     } 
    else if(AppState.mode === MODES.ATTR) {
-        AppState.mutateWord(domIdx, { u: !AppState.words[domIdx].u });
+        const w = AppState.words[domIdx];
+        // a field with several words ("in Etruriae"): split it first and mark only the last word as the genitive
+        if (!w.u && /\s/.test(w.w || '') && window.LatinCore && LatinCore.splitTokenParts(w)) {
+            const before = AppState.words.length;
+            AppState.splitWord(domIdx);
+            const last = domIdx + (AppState.words.length - before);
+            AppState.mutateWord(last, { u: true });
+        } else {
+            AppState.mutateWord(domIdx, { u: !w.u });
+        }
     }
     else if (AppState.mode === MODES.LINK) {
         linkWordClick(domIdx, el);
