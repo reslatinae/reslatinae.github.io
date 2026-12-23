@@ -108,6 +108,8 @@
         .tag-word.m-cont:not(.attr-underline)::after { content: none; }
         .tag-word.m-head::after, .tag-word.m-label::after { left: var(--lbl-left, 50%); }
         #tagging-area .tag-word.m-head:not(.m-genhead)::after, #tagging-area .tag-word.m-label::after, #tagging-area .tag-word:not(.m-open):not(.m-cont):not(.attr-underline)::after { pointer-events: auto; cursor: pointer; } /* clicking the label opens the block picker */
+        #tagging-area .tag-word.drag-sel { outline: 2px dashed #1d1914; outline-offset: 2px; }
+        body.word-dragging, body.word-dragging * { user-select: none !important; -webkit-user-select: none !important; cursor: copy !important; }
         #tagging-area .tag-word.lbl-hover::after { outline: 2px solid #1d1914; outline-offset: 1px; }
         #block-picker { position: fixed; z-index: 1600; background: #fff; border: 1px solid #efeae1; border-radius: 8px; padding: 10px; box-shadow: 0 10px 25px -5px rgba(0,0,0,.18); max-width: 420px; }
         #block-picker[hidden] { display: none; }
@@ -4550,6 +4552,49 @@ function initEventListeners() {
 
     const taggingArea = DOM.taggingArea;
 
+    // Marking several words at once: press on a word, drag across the others, release. All words in between get the
+    // function selected in the palette (one undo step). A plain click keeps working as before.
+    let wordDrag = null;
+    const dragIdxAt = (x, y) => { const t = document.elementFromPoint(x, y); const el = t && t.closest && t.closest('#tagging-area .tag-word, #tagging-area .punct-span'); return el ? parseInt(el.dataset.idx) : null; };
+    const dragPaint = () => {
+        taggingArea.querySelectorAll('.drag-sel').forEach(x => x.classList.remove('drag-sel'));
+        if (!wordDrag || !wordDrag.active) return;
+        const a = Math.min(wordDrag.start, wordDrag.end), b = Math.max(wordDrag.start, wordDrag.end);
+        taggingArea.querySelectorAll('.tag-word').forEach(x => { const i = parseInt(x.dataset.idx); if (i >= a && i <= b) x.classList.add('drag-sel'); });
+    };
+    taggingArea.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.pointerType === 'touch' || AppState.mode !== MODES.TAGGING) return;
+        if (e.target.closest('[draggable="true"], .bracket-badge, .badge-adj, .hint-icon, button, input')) return;
+        const el = e.target.closest('.tag-word'); if (!el || isOnBlockLabel(el, e)) return;
+        wordDrag = { start: parseInt(el.dataset.idx), end: parseInt(el.dataset.idx), x: e.clientX, y: e.clientY, active: false };
+    });
+    document.addEventListener('pointermove', (e) => {
+        if (!wordDrag) return;
+        if (!wordDrag.active) {
+            if (Math.hypot(e.clientX - wordDrag.x, e.clientY - wordDrag.y) < 8) return;
+            wordDrag.active = true; document.body.classList.add('word-dragging');
+            const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
+        }
+        const i = dragIdxAt(e.clientX, e.clientY); if (i !== null && !isNaN(i) && i !== wordDrag.end) { wordDrag.end = i; dragPaint(); } else if (i === wordDrag.end) dragPaint();
+        e.preventDefault();
+    });
+    const endWordDrag = (apply) => {
+        const d = wordDrag; wordDrag = null; document.body.classList.remove('word-dragging');
+        taggingArea.querySelectorAll('.drag-sel').forEach(x => x.classList.remove('drag-sel'));
+        if (!d || !d.active) return;
+        wordDragClickBlock = Date.now() + 400;
+        if (!apply) return;
+        const a = Math.min(d.start, d.end), b = Math.max(d.start, d.end), f = AppState.activeFunc;
+        const ix = []; for (let i = a; i <= b; i++) { const w = AppState.words[i]; if (w && w.f !== CONFIG.PUNCT && w.f !== f) ix.push(i); }
+        if (!ix.length) return;
+        AppState.saveToHistory();
+        ix.forEach(i => { AppState.words[i].f = f; });
+        renderEditor(); StorageManager.debouncedAutoSave();
+    };
+    document.addEventListener('pointerup', () => endWordDrag(true));
+    document.addEventListener('pointercancel', () => endWordDrag(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && wordDrag && wordDrag.active) endWordDrag(false); });
+
     taggingArea.addEventListener('mouseover', (e) => {
         const lw = e.target.closest && e.target.closest('.tag-word[data-lhead]');
         document.querySelectorAll('#tagging-area .lk-hl').forEach(x => x.classList.remove('lk-hl'));
@@ -4561,6 +4606,7 @@ function initEventListeners() {
     });
 
     taggingArea.addEventListener('click', (e) => {
+        if (Date.now() < wordDragClickBlock) return; // the click that ends a drag across several words
         const btn = e.target.closest('[data-action]');
         if (btn) {
             e.stopPropagation();
@@ -5183,6 +5229,7 @@ function joinsWithoutGroup(gi) {
     const all = AppState.groups; AppState.groups = all.filter((_, k) => k !== gi);
     try { return computeMergeJoins(); } finally { AppState.groups = all; }
 }
+let wordDragClickBlock = 0;
 function isPunctAt(i) { const w = AppState.words[i]; return !w || w.f === CONFIG.PUNCT; }
 
 function adjustGroupStart(groupIndex, delta) {
