@@ -791,6 +791,22 @@
         body.high-contrast .model-text { background: #2a2418; border-left-color: #d4a861; }
         body.high-contrast .model-head { color: #f0c987; } body.high-contrast .model-body { color: #fff; } body.high-contrast .model-note { color: #ddd; }
         @media print { .model-btn { display: none; } }
+        /* "Satzbild": the sentence laid out with the indentation method (clauses indented by depth) */
+        .sb-btn { margin: 0 0 12px; padding: 5px 12px; border: 1px solid #d6cfc2; border-radius: 6px; background: #fff; color: #1d1914; cursor: pointer; font-size: .85rem; }
+        .sb-btn:hover { border-color: #1d1914; }
+        .satzbild { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #efeae1; border-radius: 8px; background: #fdfcfa; }
+        .sb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 4px 0 4px 10px; margin: 3px 0; border-left: 3px solid #b9b0a2; }
+        .sb-line[data-depth="1"] { border-left-color: #8b5cf6; } .sb-line[data-depth="2"] { border-left-color: #ec4899; } .sb-line[data-depth="3"] { border-left-color: #0ea5e9; } .sb-line[data-depth="4"] { border-left-color: #f59e0b; }
+        .sb-p { margin-left: -3px; font-size: 1.05rem; }
+        .sb-w { padding: 2px 7px; border-radius: 5px; font-size: 1.05rem; color: #1d1914; }
+        .sb-gen { text-decoration: underline dashed #ec4899; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+        .sb-inl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-bottom: 3px; border-bottom: 2px solid #b9b0a2; }
+        .sb-inl-l, .sb-tag { font-size: .68rem; font-weight: 600; text-transform: uppercase; color: #4d4539; }
+        .sb-inl-l { align-self: flex-end; }
+        .sb-tag { margin-left: 8px; padding: 1px 7px; border-radius: 5px; background: #f3f1ec; }
+        body.high-contrast .satzbild { background: #111; border-color: #555; } body.high-contrast .sb-btn { background: #000; color: #fff; border-color: #888; }
+        body.high-contrast .sb-tag { background: #222; color: #eee; } body.high-contrast .sb-inl-l { color: #ddd; }
+        @media print { .sb-btn { display: none !important; } .satzbild { break-inside: avoid; } }
         body.high-contrast .instruction-box { background-color: #332b00; border-color: #665500; color: #ffeb3b; }
         body.high-contrast .teacher-note { background: #1e1e1e !important; border: 1px solid #444 !important; color: #efeae1 !important; }
         body.high-contrast .hover-word { background-color: #333; color: #fff; border-bottom: 2px solid #555; }
@@ -1186,6 +1202,86 @@
                 prev.parentNode.insertBefore(w, prev); w.append(prev, pu);
             });
         })();
+
+        // ---- "Satzbild": the solved sentence laid out with the indentation method ----
+        // Each bracket for a clause (Nebensatz, Relativsatz, AcI/NcI/AcP, and the teacher's own bracket names) starts an
+        // indented line; participles and ablatives absolute stay in their line, underlined with their name.
+        // Built from the page itself, so it always matches the teacher's analysis. Offered once a sentence is solved
+        // (it lives in the translation box, which opens then) and only for sentences that have such a clause.
+        const SB_INLINE = ['Partizip', 'Ablativus absolutus', 'Participle', 'Ablative absolute', 'Participial phrase', 'Partizipialkonstruktion'];
+        function sbIndents(l) { return !!l && SB_INLINE.indexOf(l) === -1; }
+        function sbColor(l) { return colors[l] || colors[colorCounterpart(l)] || '#eee'; }
+        function buildSatzbild(sc) {
+            const t = studentTexts[currentLang];
+            const out = document.createElement('div'); out.className = 'satzbild';
+            let line = null, target = null;
+            const newLine = (depth, label, cont) => {
+                line = document.createElement('div'); line.className = 'sb-line'; line.dataset.depth = depth; line.style.marginLeft = (depth * 32) + 'px';
+                line._label = label; line._cont = cont; out.appendChild(line); target = line;
+            };
+            const lastChip = () => { const c = target.querySelectorAll('.sb-w'); if (c.length) return c[c.length - 1]; const a = out.querySelectorAll('.sb-w'); return a[a.length - 1]; };
+            const chip = (hw) => {
+                const c = document.createElement('span'); c.className = 'sb-w'; const ans = hw.dataset.ans;
+                c.style.backgroundColor = sbColor(ans); c.title = ans;
+                hw.childNodes.forEach(n => {
+                    if (n.nodeType === 3) c.appendChild(document.createTextNode(n.textContent));
+                    else if (n.classList && n.classList.contains('s-text')) { const sp = document.createElement('span'); sp.textContent = n.textContent; if (n.dataset.u === 'true') sp.className = 'sb-gen'; c.appendChild(sp); }
+                });
+                return c;
+            };
+            const walk = (node, depth, label) => {
+                node.childNodes.forEach(ch => {
+                    if (ch.nodeType !== 1) return;
+                    const cl = ch.classList;
+                    if (cl.contains('trans-box') || cl.contains('g-label') || cl.contains('hint-icon') || ch.tagName === 'svg') return;
+                    if (cl.contains('hover-word')) { target.appendChild(chip(ch)); return; }
+                    if (cl.contains('punct')) { const c = lastChip(); if (c) { const pu = document.createElement('span'); pu.className = 'sb-p'; pu.textContent = ch.textContent.trim(); c.after(pu); } return; }
+                    if (cl.contains('s-group')) {
+                        const ans = ch.dataset.ans;
+                        if (sbIndents(ans)) { newLine(depth + 1, ans, false); walk(ch, depth + 1, ans); newLine(depth, label, true); }
+                        else {
+                            const w = document.createElement('span'); w.className = 'sb-inl'; const prev = target; target.appendChild(w); target = w;
+                            walk(ch, depth, label);
+                            const l = document.createElement('span'); l.className = 'sb-inl-l'; l.textContent = abbreviations[currentLang][ans] || ans; l.title = ans; w.appendChild(l);
+                            if (target === w) target = prev;
+                        }
+                        return;
+                    }
+                    walk(ch, depth, label);
+                });
+            };
+            newLine(0, null, false);
+            walk(sc, 0, null);
+            out.querySelectorAll('.sb-line').forEach(ln => {
+                if (!ln.querySelector('.sb-w')) { ln.remove(); return; }
+                const tag = document.createElement('span'); tag.className = 'sb-tag';
+                tag.textContent = (ln._label || t.sbMain) + (ln._cont ? ' (' + t.sbCont + ')' : '');
+                ln.appendChild(tag);
+            });
+            return out;
+        }
+        function sbHasClause(sc) { return Array.from(sc.querySelectorAll('.s-group')).some(g => sbIndents(g.dataset.ans)); }
+        function sbSetup() {
+            document.querySelectorAll('#exercise .sentence-container').forEach(sc => {
+                const tb = sc.querySelector(':scope > .trans-box'); if (!tb || tb.querySelector('.sb-btn') || !sbHasClause(sc)) return;
+                const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sb-btn';
+                btn.textContent = studentTexts[currentLang].sbShow; btn.setAttribute('aria-expanded', 'false');
+                btn.addEventListener('click', () => {
+                    const open = tb.querySelector('.satzbild');
+                    if (open) { open.remove(); btn.setAttribute('aria-expanded', 'false'); btn.textContent = studentTexts[currentLang].sbShow; return; }
+                    btn.after(buildSatzbild(sc)); btn.setAttribute('aria-expanded', 'true'); btn.textContent = studentTexts[currentLang].sbHide;
+                });
+                tb.insertBefore(btn, tb.firstChild);
+            });
+        }
+        function sbRefresh() { // after a language switch: new button texts, open pictures rebuilt with the new labels
+            document.querySelectorAll('#exercise .sb-btn').forEach(btn => {
+                const tb = btn.parentElement, open = tb.querySelector('.satzbild');
+                btn.textContent = studentTexts[currentLang][open ? 'sbHide' : 'sbShow'];
+                if (open) open.replaceWith(buildSatzbild(tb.closest('.sentence-container')));
+            });
+        }
+        sbSetup();
         // Printing: the translations are printed as plain text below each sentence; empty translation boxes are left out.
         window.addEventListener('beforeprint', () => {
             document.querySelectorAll('#exercise .trans-box').forEach(tb => {
@@ -2256,7 +2352,7 @@
                 }
             });
             updateStudentShortcuts(); 
-            closeColorPopover(false); renderLegend();
+            closeColorPopover(false); renderLegend(); sbRefresh();
             if (exMode === 'guided') guidedRender();
         }
 
@@ -5528,7 +5624,7 @@ function generateStudentHTML(words, groups, title, allLabels, imgUrl, notes, lan
             download: "Download HTML", btnSaveProg: "💾 Save Progress", btnClearProg: "🗑️ Clear Progress",
             progSaved: "Progress saved!", progCleared: "Progress cleared!", correct: "Correct!",
             incorrect: "Incorrect. The correct answer is: ", tryAgain: "Incorrect label, try again!",
-            transPlaceholder: "Enter translation...", docTitle: "Latin Syntax Studio",
+            transPlaceholder: "Enter translation...", sbShow: "🧩 Show sentence structure", sbHide: "🧩 Hide sentence structure", sbMain: "Main clause", sbCont: "cont.", docTitle: "Latin Syntax Studio",
             practiseMode: "Practise Mode", examMode: "Exam Mode", guidedMode: "Guided Mode",
             resetWarn: "Changing the mode will reload the page and reset your progress. Continue?",
             btnSubmitExam: "✅ Submit Exam",
@@ -5551,7 +5647,7 @@ function generateStudentHTML(words, groups, title, allLabels, imgUrl, notes, lan
             download: "HTML herunterladen", btnSaveProg: "💾 Fortschritt speichern", btnClearProg: "🗑️ Fortschritt löschen",
             progSaved: "Fortschritt gespeichert!", progCleared: "Fortschritt gelöscht!", correct: "Richtig!",
             incorrect: "Falsch. Die richtige Antwort ist: ", tryAgain: "Falsches Label, versuchen Sie es noch einmal!",
-            transPlaceholder: "Übersetzung eingeben...", docTitle: "Syntax-Studio Latein",
+            transPlaceholder: "Übersetzung eingeben...", sbShow: "🧩 Satzbild zeigen", sbHide: "🧩 Satzbild ausblenden", sbMain: "Hauptsatz", sbCont: "Forts.", docTitle: "Syntax-Studio Latein",
             practiseMode: "Übungsmodus", examMode: "Prüfungsmodus", guidedMode: "Geführter Modus",
             resetWarn: "Ein Moduswechsel lädt die Seite neu und setzt Ihren Fortschritt zurück. Fortfahren?",
             btnSubmitExam: "✅ Prüfung abgeben",
